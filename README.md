@@ -41,3 +41,7 @@ just-bashのブラウザ版ビルドは `node:zlib` を参照するため、ビ�
 - [要件定義](docs/requirements.md)
 - [基本設計](docs/design.md)
 - [タスク一覧](TASK.md)
+
+## 配布物のライセンス
+
+拡張の [LICENSE](LICENSE) と、ブラウザ用バンドルに含まれる依存の [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) をVSIXに同梱する。ローカルでVSIXを作る場合は `npm exec --package @vscode/vsce -- vsce package --no-dependencies` を実行する。依存コードはビルド済みバンドルに含まれる。

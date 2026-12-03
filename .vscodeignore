@@ -1,0 +1,14 @@
+.git/**
+.github/**
+.vscode/**
+.vscode-test-web/**
+node_modules/**
+src/**
+docs/**
+TASK.md
+tsconfig.json
+package-lock.json
+dist/*.map
+dist/test.js
+dist/*-test.js
+dist/*.vsix

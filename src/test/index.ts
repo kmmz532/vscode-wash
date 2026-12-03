@@ -71,6 +71,19 @@ export async function run(): Promise<void> {
   } finally {
     await configuration.update("workspaceMount", previous, vscode.ConfigurationTarget.Global);
   }
+  const script = `wash-mode-${Date.now()}`;
+  await runInTerminal(
+    `printf '#!/bin/bash\\necho persisted\\n' > ~/bin/${script} && chmod +x ~/bin/${script} && echo mode-ready`,
+    "mode-ready\r\n",
+  );
+  await runInTerminal(
+    `${script} && mv ~/bin/${script} ~/bin/${script}-moved && ${script}-moved`,
+    "persisted\r\npersisted\r\n",
+  );
+  await runInTerminal(
+    `chmod -x ~/bin/${script}-moved && test ! -x ~/bin/${script}-moved && chmod +x ~/bin/${script}-moved && rm ~/bin/${script}-moved && touch ~/bin/${script}-moved && test ! -x ~/bin/${script}-moved && rm ~/bin/${script}-moved && echo mode-clean`,
+    "mode-clean\r\n",
+  );
   console.log("WASH_WEB_OK");
 }
 
