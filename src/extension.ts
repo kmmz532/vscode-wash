@@ -13,15 +13,24 @@ export function activate(context: vscode.ExtensionContext): WashApi {
   const commands = new Map<string, WashCommand>();
   const ptys = new WeakSet<vscode.Pseudoterminal>();
 
-  const createShell = async (): Promise<WashShell> => {
-    const workspace = workspaceMounts();
-    const mounts = { ...workspace };
-    const storageMounts = { "/etc": "etc", "/home": "home", "/usr/bin": "usr-bin" };
-    await Promise.all(Object.entries(storageMounts).map(async ([mount, name]) => {
+  let persistent: Promise<Record<string, WorkspaceFileSystem>> | undefined;
+  const loadPersistent = async () => {
+    const mounts = { "/etc": "etc", "/home": "home", "/usr/bin": "usr-bin" };
+    const entries = await Promise.all(Object.entries(mounts).map(async ([mount, name]) => {
       const uri = vscode.Uri.joinPath(context.globalStorageUri, name);
       await vscode.workspace.fs.createDirectory(uri);
-      mounts[mount] = new WorkspaceFileSystem(uri);
+      return [mount, new WorkspaceFileSystem(uri, false, { state: context.globalState, key: `wash.modes.${name}` })] as const;
     }));
+    return Object.fromEntries(entries);
+  };
+
+  const createShell = async (): Promise<WashShell> => {
+    const workspace = workspaceMounts();
+    persistent ??= loadPersistent().catch((error) => {
+      persistent = undefined;
+      throw error;
+    });
+    const mounts = { ...workspace, ...await persistent };
     return createJustBashShell({
       mounts,
       commands: [...commands.values()],
