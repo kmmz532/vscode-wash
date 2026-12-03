@@ -35,3 +35,8 @@ api.registerCommand({
 デスクトップ版のVS Codeでは、F5で「Run Web Extension」を選択するとWeb拡張機能として起動できる。
 
 just-bashのブラウザ版ビルドは `node:zlib` を参照するため、ビルド時に `src/shims/zlib.ts` へ置き換えている。gzip関連の機能は利用できない。
+
+## 開発ドキュメント
+
+- [要件定義](docs/requirements.md)
+- [基本設計](docs/design.md)
