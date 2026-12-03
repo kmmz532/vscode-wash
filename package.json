@@ -29,6 +29,27 @@
           "title": "Wash"
         }
       ]
+    },
+    "configuration": {
+      "title": "Wash",
+      "properties": {
+        "wash.workspaceMount": {
+          "type": "string",
+          "enum": [
+            "readWrite",
+            "readOnly",
+            "disabled"
+          ],
+          "enumDescriptions": [
+            "Allow reading and writing workspace files.",
+            "Allow reading workspace files.",
+            "Do not mount workspace folders."
+          ],
+          "default": "readWrite",
+          "scope": "application",
+          "description": "Controls access to workspace folders in new Wash terminals."
+        }
+      }
     }
   },
   "scripts": {

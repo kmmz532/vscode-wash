@@ -3,7 +3,7 @@ import { WashFsError, type WashFileStat, type WashFileSystem, type WashFileType,
 
 /** VS Codeのワークスペースフォルダーを、vscode.workspace.fs経由でWashFileSystemとして公開する。 */
 export class WorkspaceFileSystem implements WashFileSystem {
-  constructor(private readonly root: vscode.Uri) {}
+  constructor(private readonly root: vscode.Uri, readonly readOnly = false) {}
 
   private uri(path: string): vscode.Uri {
     return path === "/" ? this.root : vscode.Uri.joinPath(this.root, path);
@@ -45,9 +45,12 @@ export class WorkspaceFileSystem implements WashFileSystem {
  * フォルダーが1つなら /workspace、複数なら /workspace/<フォルダー名> にマウントする。
  */
 export function workspaceMounts(): Record<string, WashFileSystem> {
+  const mode = vscode.workspace.getConfiguration("wash").get<string>("workspaceMount", "readWrite");
+  if (mode === "disabled") return {};
+  const readOnly = mode === "readOnly";
   const folders = vscode.workspace.workspaceFolders ?? [];
-  if (folders.length === 1) return { "/workspace": new WorkspaceFileSystem(folders[0].uri) };
-  return Object.fromEntries(folders.map((folder) => [`/workspace/${folder.name}`, new WorkspaceFileSystem(folder.uri)]));
+  if (folders.length === 1) return { "/workspace": new WorkspaceFileSystem(folders[0].uri, readOnly) };
+  return Object.fromEntries(folders.map((folder) => [`/workspace/${folder.name}`, new WorkspaceFileSystem(folder.uri, readOnly)]));
 }
 
 function toType(type: vscode.FileType): WashFileType {

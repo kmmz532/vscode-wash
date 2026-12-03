@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { createJustBashShell, type WashCommand, type WashShell } from "wash";
 import { WashPty } from "./wash-pty";
-import { workspaceMounts } from "./workspace-fs";
+import { WorkspaceFileSystem, workspaceMounts } from "./workspace-fs";
 
 /** 他の拡張機能へ公開するAPI。vscode.extensions.getExtension("kmmz532.vscode-wash").exports で取得する。 */
 export interface WashApi {
@@ -13,12 +13,19 @@ export function activate(context: vscode.ExtensionContext): WashApi {
   const commands = new Map<string, WashCommand>();
   const ptys = new WeakSet<vscode.Pseudoterminal>();
 
-  const createShell = (): Promise<WashShell> => {
-    const mounts = workspaceMounts();
+  const createShell = async (): Promise<WashShell> => {
+    const workspace = workspaceMounts();
+    const mounts = { ...workspace };
+    const storageMounts = { "/etc": "etc", "/home": "home", "/usr/bin": "usr-bin" };
+    await Promise.all(Object.entries(storageMounts).map(async ([mount, name]) => {
+      const uri = vscode.Uri.joinPath(context.globalStorageUri, name);
+      await vscode.workspace.fs.createDirectory(uri);
+      mounts[mount] = new WorkspaceFileSystem(uri);
+    }));
     return createJustBashShell({
       mounts,
       commands: [...commands.values()],
-      cwd: Object.keys(mounts).length > 0 ? "/workspace" : undefined,
+      cwd: Object.keys(workspace).length > 0 ? "/workspace" : undefined,
     });
   };
   const createProfile = () => {

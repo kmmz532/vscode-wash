@@ -7,10 +7,14 @@ import { workspaceMounts } from "../workspace-fs";
 export async function run(): Promise<void> {
   const shell = await createJustBashShell({ mounts: workspaceMounts(), cwd: "/workspace" });
   const checks: [string, string][] = [
+    ["printf '#!/bin/bash\\necho custom\\n' > ~/bin/wash-demo && chmod +x ~/bin/wash-demo && wash-demo", "custom\n"],
+    ["printf '#!/bin/bash\\necho override\\n' > ~/bin/ls && chmod +x ~/bin/ls && ls && rm ~/bin/ls", "override\n"],
     ["pwd", "/workspace\n"],
     ["echo hello | tr a-z A-Z", "HELLO\n"],
     ["rm -rf wash-test && mkdir -p wash-test/sub && cd wash-test", ""],
     ["echo 'あいう' > a.txt && echo more >> a.txt && cat a.txt", "あいう\nmore\n"],
+    ["echo first > fresh.txt && cp fresh.txt sub/first.txt && cat sub/first.txt", "first\n"],
+    ["rm fresh.txt sub/first.txt", ""],
     ["cp a.txt sub/b.txt && mv sub/b.txt sub/c.txt && ls sub", "c.txt\n"],
     ["wc -l < sub/c.txt", "2\n"],
     ["ls /workspace/wash-test", "a.txt\nsub\n"],
@@ -18,7 +22,7 @@ export async function run(): Promise<void> {
   ];
   for (const [line, expected] of checks) {
     const result = await shell.exec(line);
-    if (result.stdout !== expected) {
+    if (result.exitCode !== 0 || result.stderr !== "" || result.stdout !== expected) {
       throw new Error(`${line}: ${JSON.stringify(result)}`);
     }
   }
@@ -33,7 +37,73 @@ export async function run(): Promise<void> {
 
   // 他の拡張機能からコマンドを追加できることを確認する。
   const api = await vscode.extensions.getExtension<WashApi>("kmmz532.vscode-wash")!.activate();
-  api.registerCommand({ name: "hello", run: async (args, ctx) => ({ stdout: `hello ${args[0]} ${ctx.stdin}`, stderr: "", exitCode: 0 }) });
-  await vscode.commands.executeCommand("wash.openTerminal");
+  const registration = api.registerCommand({
+    name: "hello",
+    run: async (args, ctx) => ({ stdout: `hello ${args[0]} ${ctx.stdin}`, stderr: "", exitCode: 0 }),
+  });
+  try {
+    await runInTerminal(
+      "printf etc > /etc/wash-web-test && printf home > ~/wash-web-test && printf usr > /usr/bin/wash-web-test && echo stdin | hello world",
+      "hello world stdin\r\n",
+    );
+    await runInTerminal(
+      "cat /etc/wash-web-test ~/wash-web-test /usr/bin/wash-web-test && rm /etc/wash-web-test ~/wash-web-test /usr/bin/wash-web-test",
+      "etchomeusr",
+    );
+  } finally {
+    registration.dispose();
+  }
+  const configuration = vscode.workspace.getConfiguration("wash");
+  const previous = configuration.inspect<string>("workspaceMount")?.globalValue;
+  try {
+    await configuration.update("workspaceMount", "readOnly", vscode.ConfigurationTarget.Global);
+    const readOnlyShell = await createJustBashShell({ mounts: workspaceMounts(), cwd: "/workspace" });
+    try {
+      const write = await readOnlyShell.exec("echo denied > wash-readonly-test");
+      if (write.exitCode === 0) throw new Error("Read-only workspace allowed writing.");
+      if (!write.stderr.includes("EROFS")) throw new Error(JSON.stringify(write));
+    } catch (error) {
+      if (!(error instanceof Error && error.message.startsWith("EROFS:"))) throw error;
+    }
+
+    await configuration.update("workspaceMount", "disabled", vscode.ConfigurationTarget.Global);
+    if (Object.keys(workspaceMounts()).length !== 0) throw new Error("Disabled workspace was mounted.");
+  } finally {
+    await configuration.update("workspaceMount", previous, vscode.ConfigurationTarget.Global);
+  }
   console.log("WASH_WEB_OK");
+}
+
+async function runInTerminal(command: string, expected: string): Promise<void> {
+  let terminal: vscode.Terminal | undefined;
+  let output: vscode.Disposable | undefined;
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  let opened: vscode.Disposable | undefined;
+  try {
+    const result = new Promise<void>((resolve, reject) => {
+      timeout = setTimeout(() => reject(new Error("Registered command did not produce terminal output.")), 5000);
+      opened = vscode.window.onDidOpenTerminal((candidate) => {
+        if (candidate.name !== "Wash") return;
+        const pty = (candidate.creationOptions as vscode.ExtensionTerminalOptions).pty;
+        if (!pty?.handleInput) return;
+        terminal = candidate;
+        opened?.dispose();
+        let submitted = false;
+        output = pty.onDidWrite((data) => {
+          if (data === expected) resolve();
+          if (!submitted && data.endsWith("$ ")) {
+            submitted = true;
+            pty.handleInput!(command);
+            pty.handleInput!("\r");
+          }
+        });
+      });
+    });
+    await Promise.all([result, vscode.commands.executeCommand("wash.openTerminal")]);
+  } finally {
+    clearTimeout(timeout);
+    opened?.dispose();
+    output?.dispose();
+    terminal?.dispose();
+  }
 }
