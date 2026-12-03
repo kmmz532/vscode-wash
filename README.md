@@ -1,47 +1,78 @@
-# vscode-wash
+# Wash for VS Code
 
-[Wash（Web Unix-like Shell）](https://github.com/kmmz532/wash) をVS Code for the Webのターミナルで利用するための拡張機能。
+[English](README.md) | [日本語](README.ja.md)
 
-## 機能
+A Unix-like terminal for VS Code for the Web, powered by [Wash](https://github.com/kmmz532/wash). Run common shell commands and work with workspace files in your browser.
 
-- ターミナルのプロファイル「Wash」、またはコマンド `Wash: Open Terminal` でWashのターミナルを開く。
-- 開いているワークスペースフォルダーを /workspace にマウントする。フォルダーが複数ある場合は /workspace/<フォルダー名> にマウントする。
-- 行編集、コマンド履歴（↑↓）、Ctrl+Cによる中断に対応する。
+## Getting started
 
-設定 `wash.workspaceMount` で、新しく開くターミナルのワークスペースアクセスを `readWrite`（既定）、`readOnly`、`disabled` から選べる。
-`/etc`、`/home`、`/usr/bin` は拡張機能のストレージに保存し、新しいターミナルでも内容を引き継ぐ。`/tmp` はターミナルごとに作る。ファイルモード対応版のWashでは、永続領域の実行権限も保存する。`chmod +x ~/bin/script` で実行可能にすると、新しいターミナルから名前で起動でき、同じマウント内の名前変更でも権限を引き継ぐ。実行権限を付けずに試す場合は `bash ~/bin/script` で実行できる。
+The extension ID is `kmmz1127.vscode-wash`. To try a local build, follow the [development instructions](#development).
 
-## 他の拡張機能からコマンドを追加する
+1. Open a folder in VS Code for the Web.
+2. Run **Wash: Open Terminal** from the Command Palette, or select the **Wash** terminal profile.
+3. Run `pwd` to see the current directory. Try `ls`, `cat`, or `grep --help` for common file and text operations.
 
-`activate` の戻り値として、コマンドを登録するAPIを公開する。登録したコマンドは、以降に開くターミナルで利用できる。
+Use ↑ and ↓ for command history. Ctrl+C interrupts supported commands. Commands that support interactive input also accept Ctrl+D to signal end of input.
 
-~~~ts
-const api = await vscode.extensions.getExtension("kmmz1127.vscode-wash")!.activate();
-api.registerCommand({
-  name: "hello",
-  run: async (args, ctx) => ({ stdout: `hello ${args.join(" ")}\n`, stderr: "", exitCode: 0 }),
-});
-~~~
+## Workspace and storage
 
-## 開発
+| Location | Behavior |
+| --- | --- |
+| `/workspace` | With one folder, Wash mounts it here and starts in this directory. With multiple folders, each appears at `/workspace/<folder-name>`. |
+| `/etc`, `/home`, `/usr/bin` | Stored in extension storage and shared by later terminals. |
+| `/tmp` | Separate for each terminal. |
 
-| コマンド | 内容 |
-|---|---|
-| `npm run build` | 拡張機能をビルドする |
-| `npm run web` | ブラウザでVS Code for the Webを起動し、拡張機能を読み込む |
-| `npm run test:web` | VS Code for the Web上でテストをヘッドレス実行する |
-| `npm run typecheck` | 型チェックを実行する |
+With no workspace mount, a new terminal starts in its home directory. To run a shell script by name, place it in `~/bin` and use `chmod +x ~/bin/script`. Wash stores the permission in extension storage and preserves it across renames within the same persistent mount.
 
-デスクトップ版のVS Codeでは、F5で「Run Web Extension」を選択するとWeb拡張機能として起動できる。
+## Settings
 
-just-bashのブラウザ版ビルドは `node:zlib` を参照するため、ビルド時に `src/shims/zlib.ts` へ置き換えている。gzip関連の機能は利用できない。
+Set `wash.workspaceMount` in VS Code Settings. Changes apply to terminals opened afterward.
 
-## 開発ドキュメント
+| Value | Workspace access |
+| --- | --- |
+| `readWrite` (default) | Read and write workspace files. |
+| `readOnly` | Read workspace files. |
+| `disabled` | Skip mounting workspace folders. |
 
-- [要件定義](docs/requirements.md)
-- [基本設計](docs/design.md)
-- [タスク一覧](TASK.md)
+## Register a command from another extension
 
-## 配布物のライセンス
+Activate `kmmz1127.vscode-wash` and use its `registerCommand` API. Registered commands become available in newly opened Wash terminals.
 
-拡張の [LICENSE](LICENSE) と、ブラウザ用バンドルに含まれる依存の [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) をVSIXに同梱する。ローカルでVSIXを作る場合は `npm exec --package @vscode/vsce -- vsce package --no-dependencies` を実行する。依存コードはビルド済みバンドルに含まれる。
+```ts
+const wash = vscode.extensions.getExtension("kmmz1127.vscode-wash");
+if (wash) {
+  const api = await wash.activate();
+  context.subscriptions.push(api.registerCommand({
+    name: "hello",
+    run: async (args: string[]) => ({
+      stdout: `hello ${args.join(" ")}\n`,
+      stderr: "",
+      exitCode: 0,
+    }),
+  }));
+}
+```
+
+## Limitations
+
+- The browser build currently excludes gzip-related commands.
+- Interactive input requires a command that uses Wash's terminal I/O API. Programs such as Like-C can declare browser requirements of their own.
+
+## Development
+
+```sh
+npm ci
+npm run web
+```
+
+Use `npm run typecheck` and `npm run test:web` for local checks. In desktop VS Code, **Run Web Extension** launches a Web extension development host. To build an unpublished VSIX, run `npm exec --package @vscode/vsce -- vsce package --no-dependencies`. The VSIX includes the browser bundle and notices.
+
+See the [requirements](docs/requirements.md), [design](docs/design.md), and [release tasks](TASK.md).
+
+## Bug reports and feature requests
+
+Include the browser version, the command you ran, and a minimal reproduction. [vscode-wash issues](https://github.com/kmmz532/vscode-wash/issues)
+
+## License
+
+[MIT](LICENSE). See [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) for the licenses included with the browser bundle.

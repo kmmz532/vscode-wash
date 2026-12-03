@@ -1,0 +1,78 @@
+# Wash for VS Code
+
+[English](README.md) | [日本語](README.ja.md)
+
+[Wash](https://github.com/kmmz532/wash) をVS Code for the Webのターミナルで使うための拡張機能です。ブラウザでシェルコマンドを実行し、ワークスペースのファイルを操作できます。
+
+## 使い方
+
+拡張IDは `kmmz1127.vscode-wash` です。ローカルビルドを試す場合は [開発環境での起動](#開発環境での起動) を参照してください。
+
+1. VS Code for the Webでフォルダーを開きます。
+2. コマンドパレットから **Wash: Open Terminal** を実行するか、ターミナルプロファイルの **Wash** を選びます。
+3. `pwd` で現在のディレクトリを確認できます。`ls`、`cat`、`grep --help` も使えます。
+
+↑↓でコマンド履歴を呼び出せます。中断に対応するコマンドはCtrl+Cで停止できます。対話入力に対応するコマンドでは、Ctrl+Dで入力の終了を伝えられます。
+
+## マウントと保存先
+
+| パス | 動作 |
+| --- | --- |
+| `/workspace` | 1フォルダーの場合は、そのフォルダーをマウントしてここから起動する。複数の場合は `/workspace/<フォルダー名>` にマウントする。 |
+| `/etc`、`/home`、`/usr/bin` | 拡張ストレージに保存し、新しいターミナルでも内容を引き継ぐ。 |
+| `/tmp` | ターミナルごとに作る。 |
+
+ワークスペースのマウントがなければホームディレクトリから起動します。シェルスクリプトを名前で起動するには、`~/bin` に置いて `chmod +x ~/bin/script` を実行します。拡張ストレージに実行権限を保存し、同じ永続マウント内で名前を変更しても引き継ぎます。
+
+## 設定
+
+VS Codeの設定で `wash.workspaceMount` を変更できます。変更は新しく開くターミナルから適用されます。
+
+| 値 | ワークスペースへのアクセス |
+| --- | --- |
+| `readWrite`（既定） | 読み書きできる。 |
+| `readOnly` | 読み取りのみできる。 |
+| `disabled` | ワークスペースをマウントしない。 |
+
+## 他の拡張機能からコマンドを追加する
+
+`kmmz1127.vscode-wash` を有効化し、`registerCommand` を呼び出します。登録したコマンドは、その後に開くWashターミナルで使えます。
+
+```ts
+const wash = vscode.extensions.getExtension("kmmz1127.vscode-wash");
+if (wash) {
+  const api = await wash.activate();
+  context.subscriptions.push(api.registerCommand({
+    name: "hello",
+    run: async (args: string[]) => ({
+      stdout: `hello ${args.join(" ")}\n`,
+      stderr: "",
+      exitCode: 0,
+    }),
+  }));
+}
+```
+
+## 制約
+
+- ブラウザ版はgzip関連のコマンドを提供していません。
+- 対話入力には、各コマンドがWashの端末入出力APIを利用する必要があります。Like-Cなど、プログラム独自のブラウザ要件がある場合もあります。
+
+## 開発環境での起動
+
+```sh
+npm ci
+npm run web
+```
+
+ローカルで確認するには `npm run typecheck` と `npm run test:web` を実行します。デスクトップ版VS Codeでは **Run Web Extension** からWeb拡張ホストを起動できます。公開前のVSIXは `npm exec --package @vscode/vsce -- vsce package --no-dependencies` で作成でき、ビルド済みバンドルとライセンス通知が含まれます。
+
+[要件定義](docs/requirements.md)、[基本設計](docs/design.md)、[リリースタスク](TASK.md)も参照してください。
+
+## 不具合報告と機能リクエスト
+
+ブラウザのバージョン、実行したコマンド、短い再現手順を添えて報告してください。[vscode-wash Issues](https://github.com/kmmz532/vscode-wash/issues)
+
+## ライセンス
+
+[MIT](LICENSE)。バンドルに含まれる依存のライセンスは [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES) を参照してください。
