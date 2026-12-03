@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import type { ExecResult, WashShell } from "wash";
+import type { WashShell, WashTerminal } from "wash";
 
 /** WashShellをVS Codeのターミナルへ接続する。行編集と履歴はここで扱う。 */
 export class WashPty implements vscode.Pseudoterminal {
@@ -8,7 +8,7 @@ export class WashPty implements vscode.Pseudoterminal {
   readonly onDidWrite = this.writeEmitter.event;
   readonly onDidClose = this.closeEmitter.event;
 
-  private shell?: WashShell & { exec(line: string, signal: AbortSignal, terminal: TerminalInput): Promise<ExecResult> };
+  private shell?: WashShell;
   private line = "";
   private cursor = 0;
   private readonly history: string[] = [];
@@ -145,7 +145,7 @@ function toTerminal(text: string): string {
 }
 
 // This is the structural contract passed to WashShell.exec for direct commands.
-class TerminalInput {
+class TerminalInput implements WashTerminal {
   private line = "";
   private eof = false;
   private readonly queued: string[] = [];
