@@ -1,0 +1,34 @@
+# vscode-wash
+
+[Wash（Web Unix-like Shell）](https://github.com/kmmz532/wash) をVS Code for the Webのターミナルで利用するための拡張機能。
+
+## 機能
+
+- ターミナルのプロファイル「Wash」、またはコマンド `Wash: Open Terminal` でWashのターミナルを開く。
+- 開いているワークスペースフォルダーを /workspace にマウントする。フォルダーが複数ある場合は /workspace/<フォルダー名> にマウントする。
+- 行編集、コマンド履歴（↑↓）、Ctrl+Cによる中断に対応する。
+
+## 他の拡張機能からコマンドを追加する
+
+`activate` の戻り値として、コマンドを登録するAPIを公開する。登録したコマンドは、以降に開くターミナルで利用できる。
+
+~~~ts
+const api = await vscode.extensions.getExtension("kmmz532.vscode-wash")!.activate();
+api.registerCommand({
+  name: "hello",
+  run: async (args, ctx) => ({ stdout: `hello ${args.join(" ")}\n`, stderr: "", exitCode: 0 }),
+});
+~~~
+
+## 開発
+
+| コマンド | 内容 |
+|---|---|
+| `npm run build` | 拡張機能をビルドする |
+| `npm run web` | ブラウザでVS Code for the Webを起動し、拡張機能を読み込む |
+| `npm run test:web` | VS Code for the Web上でテストをヘッドレス実行する |
+| `npm run typecheck` | 型チェックを実行する |
+
+デスクトップ版のVS Codeでは、F5で「Run Web Extension」を選択するとWeb拡張機能として起動できる。
+
+just-bashのブラウザ版ビルドは `node:zlib` を参照するため、ビルド時に `src/shims/zlib.ts` へ置き換えている。gzip関連の機能は利用できない。

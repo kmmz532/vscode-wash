@@ -1,0 +1,50 @@
+{
+  "name": "vscode-wash",
+  "displayName": "Wash",
+  "description": "Web Unix-like Shell for VS Code for the Web",
+  "version": "0.0.1",
+  "publisher": "kmmz532",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kmmz532/vscode-wash.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "browser": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "wash.openTerminal",
+        "title": "Wash: Open Terminal"
+      }
+    ],
+    "terminal": {
+      "profiles": [
+        {
+          "id": "wash.terminal",
+          "title": "Wash"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "esbuild --bundle --format=cjs --platform=browser --external:vscode --conditions=browser --alias:node:zlib=./src/shims/zlib.ts src/extension.ts --outfile=dist/extension.js --sourcemap",
+    "build:test": "esbuild --bundle --format=cjs --platform=browser --external:vscode --conditions=browser --alias:node:zlib=./src/shims/zlib.ts src/test/index.ts --outfile=dist/test.js",
+    "typecheck": "tsc --noEmit",
+    "web": "npm run build && vscode-test-web --extensionDevelopmentPath=. .",
+    "test:web": "npm run build && npm run build:test && node -e \"require('fs').mkdirSync('.vscode-test-web/workspace',{recursive:true})\" && vscode-test-web --port=3010 --headless --browserType=chromium --extensionDevelopmentPath=. --extensionTestsPath=dist/test.js .vscode-test-web/workspace"
+  },
+  "dependencies": {
+    "wash": "github:kmmz532/wash"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.90.0",
+    "@vscode/test-web": "^0.0.81",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
