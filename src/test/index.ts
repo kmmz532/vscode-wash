@@ -36,7 +36,7 @@ export async function run(): Promise<void> {
   if ((await shell.exec("ls /workspace")).stdout.includes("wash-test")) throw new Error("rm -r failed");
 
   // 他の拡張機能からコマンドを追加できることを確認する。
-  const api = await vscode.extensions.getExtension<WashApi>("kmmz532.vscode-wash")!.activate();
+  const api = await vscode.extensions.getExtension<WashApi>("kmmz1127.vscode-wash")!.activate();
   const registration = api.registerCommand({
     name: "hello",
     run: async (args, ctx) => ({ stdout: `hello ${args[0]} ${ctx.stdin}`, stderr: "", exitCode: 0 }),

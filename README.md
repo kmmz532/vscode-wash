@@ -16,7 +16,7 @@
 `activate` の戻り値として、コマンドを登録するAPIを公開する。登録したコマンドは、以降に開くターミナルで利用できる。
 
 ~~~ts
-const api = await vscode.extensions.getExtension("kmmz532.vscode-wash")!.activate();
+const api = await vscode.extensions.getExtension("kmmz1127.vscode-wash")!.activate();
 api.registerCommand({
   name: "hello",
   run: async (args, ctx) => ({ stdout: `hello ${args.join(" ")}\n`, stderr: "", exitCode: 0 }),

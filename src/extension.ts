@@ -3,7 +3,7 @@ import { createJustBashShell, type WashCommand, type WashShell } from "wash";
 import { WashPty } from "./wash-pty";
 import { WorkspaceFileSystem, workspaceMounts } from "./workspace-fs";
 
-/** 他の拡張機能へ公開するAPI。vscode.extensions.getExtension("kmmz532.vscode-wash").exports で取得する。 */
+/** 他の拡張機能へ公開するAPI。vscode.extensions.getExtension("kmmz1127.vscode-wash").exports で取得する。 */
 export interface WashApi {
   /** 以降に開くWashのターミナルで利用できるコマンドを追加する。 */
   registerCommand(command: WashCommand): vscode.Disposable;
