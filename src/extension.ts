@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import { createJustBashShell, type WashCommand, type WashShell } from "wash";
+import { CommandHistory } from "./history";
 import { WashPty } from "./wash-pty";
 import { WorkspaceFileSystem, workspaceMounts } from "./workspace-fs";
 
@@ -26,13 +27,15 @@ export function activate(context: vscode.ExtensionContext): WashApi {
     return Object.fromEntries(entries);
   };
 
+  const getPersistent = () => persistent ??= loadPersistent().catch((error) => {
+    persistent = undefined;
+    throw error;
+  });
+  const history = new CommandHistory(async () => (await getPersistent())["/home"]);
+
   const createShell = async (): Promise<WashShell> => {
     const workspace = workspaceMounts();
-    persistent ??= loadPersistent().catch((error) => {
-      persistent = undefined;
-      throw error;
-    });
-    const mounts = { ...workspace, ...await persistent };
+    const mounts = { ...workspace, ...await getPersistent() };
     const defaults: Record<string, string> = Object.create(null);
     for (const [name, expand] of aliases) {
       const expansion = expand();
@@ -46,7 +49,7 @@ export function activate(context: vscode.ExtensionContext): WashApi {
     });
   };
   const createProfile = () => {
-    const pty = new WashPty(createShell);
+    const pty = new WashPty(createShell, history);
     ptys.add(pty);
     return new vscode.TerminalProfile({ name: "Wash", pty });
   };

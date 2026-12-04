@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import { createJustBashShell } from "wash";
 import type { WashApi } from "../extension";
+import { LineEditor, splitKeys } from "../line-editor";
 import { workspaceMounts } from "../workspace-fs";
 
 // VS Code for Webの拡張機能ホスト上で、Washのシェルとワークスペースのマウントが動くことを確認する。
@@ -113,7 +114,60 @@ export async function run(): Promise<void> {
     `chmod -x ~/bin/${script}-moved && test ! -x ~/bin/${script}-moved && chmod +x ~/bin/${script}-moved && rm ~/bin/${script}-moved && touch ~/bin/${script}-moved && test ! -x ~/bin/${script}-moved && rm ~/bin/${script}-moved && echo mode-clean`,
     "mode-clean\r\n",
   );
+
+  // 貼り付けた複数行は順に実行し、履歴は新しいターミナルへ引き継ぐ。
+  await runInTerminal("echo paste-1\recho paste-2", "paste-2\r\n");
+  await runInTerminal("\x1b[A", "paste-2\r\n");
+  testLineEditor();
   console.log("WASH_WEB_OK");
+}
+
+function testLineEditor(): void {
+  const history = ["first", "second"];
+  let output = "";
+  const editor = new LineEditor((text) => { output = text; }, () => history);
+  const type = (data: string) => splitKeys(data).map((key) => editor.key(key));
+  const expect = (actual: unknown, expected: unknown, label: string) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      throw new Error(`LineEditor ${label}: ${JSON.stringify(actual)} !== ${JSON.stringify(expected)}`);
+    }
+  };
+
+  editor.reset();
+  type("abc\x01x\x05d");
+  expect(editor.text, "xabcd", "Ctrl+A/Ctrl+E");
+  type("\x1b[H\x1b[3~\x1b[F\x7f");
+  expect(editor.text, "abc", "Home/Delete/End/Backspace");
+  type(" def\x17");
+  expect(editor.text, "abc ", "Ctrl+W");
+  type("\x01\x0b");
+  expect(editor.text, "", "Ctrl+K");
+  type("ab\x15");
+  expect(editor.text, "", "Ctrl+U");
+  expect(type("\x04"), ["eof"], "Ctrl+D on an empty line");
+  type("draft\x1b[A\x1b[A");
+  expect(editor.text, "first", "history up");
+  type("\x1b[B\x1b[B");
+  expect(editor.text, "draft", "history restores the draft");
+  expect(splitKeys("a\r\nb\x1b[Dc😀"), ["a", "\r", "b", "\x1b[D", "c", "😀"], "splitKeys");
+
+  // 全角文字は2マス、絵文字はBackspace 1回で消える。
+  editor.reset();
+  type("あい\x1b[D");
+  editor.render("$ ");
+  expect(output, "\r\x1b[J$ あい\r\x1b[4C", "wide characters");
+  type("\x1b[C😀\x7f");
+  expect(editor.text, "あい", "surrogate pairs");
+
+  // 折り返した行では、上の行へ戻ってから書き直す。
+  editor.columns = 10;
+  editor.reset();
+  type("abcdefghijkl");
+  editor.render("$ ");
+  expect(output, "\r\x1b[J$ abcdefghijkl\r\x1b[4C", "wrapped line");
+  type("\x01");
+  editor.render("$ ");
+  expect(output, "\x1b[1A\r\x1b[J$ abcdefghijkl\x1b[1A\r\x1b[2C", "cursor on the first row");
 }
 
 export async function runInTerminal(command: string, expected: string | string[]): Promise<string> {
@@ -121,9 +175,10 @@ export async function runInTerminal(command: string, expected: string | string[]
   let output: vscode.Disposable | undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let opened: vscode.Disposable | undefined;
+  let seen: string[] = [];
   try {
     const result = new Promise<string>((resolve, reject) => {
-      timeout = setTimeout(() => reject(new Error("Registered command did not produce terminal output.")), 5000);
+      timeout = setTimeout(() => reject(new Error(`Registered command did not produce terminal output: ${JSON.stringify(command)} ${JSON.stringify(seen)}`)), 5000);
       opened = vscode.window.onDidOpenTerminal((candidate) => {
         if (candidate.name !== "Wash") return;
         const pty = (candidate.creationOptions as vscode.ExtensionTerminalOptions).pty;
@@ -131,9 +186,11 @@ export async function runInTerminal(command: string, expected: string | string[]
         terminal = candidate;
         opened?.dispose();
         let submitted = false;
+        output?.dispose();
         output = pty.onDidWrite((data) => {
+          seen.push(data);
           if ([expected].flat().includes(data)) resolve(data);
-          if (!submitted && data.endsWith("$ ")) {
+          if (!submitted && data.includes("$ ")) {
             submitted = true;
             pty.handleInput!(command);
             pty.handleInput!("\r");

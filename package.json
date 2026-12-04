@@ -48,6 +48,27 @@
           "default": "readWrite",
           "scope": "application",
           "description": "Controls access to workspace folders in new Wash terminals."
+        },
+        "wash.history.persistence": {
+          "type": "string",
+          "enum": [
+            "persistent",
+            "session"
+          ],
+          "enumDescriptions": [
+            "Save command history to ~/.wash_history and restore it in new terminals.",
+            "Keep command history only while the terminal is open."
+          ],
+          "default": "persistent",
+          "scope": "application",
+          "description": "Controls whether Wash keeps command history after a terminal closes."
+        },
+        "wash.history.size": {
+          "type": "number",
+          "default": 1000,
+          "minimum": 0,
+          "scope": "application",
+          "description": "Maximum number of commands kept in the Wash command history."
         }
       }
     }
