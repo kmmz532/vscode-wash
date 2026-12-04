@@ -11,6 +11,7 @@ export class WashPty implements vscode.Pseudoterminal {
   readonly onDidClose = this.closeEmitter.event;
 
   private shell?: WashShell;
+  private closed = false;
   private failed = false;
   private entries: string[] = [];
   private readonly editor = new LineEditor((text) => this.write(text), () => this.entries);
@@ -32,10 +33,15 @@ export class WashPty implements vscode.Pseudoterminal {
     this.write("Wash (Web Unix-like Shell)\r\n");
     try {
       const [created, entries] = await Promise.all([this.createShell(), this.history.load()]);
+      if (this.closed) {
+        created.dispose();
+        return;
+      }
       this.shell = created.shell;
       this.releaseShell = created.dispose;
       this.entries = entries;
     } catch (error) {
+      if (this.closed) return;
       this.failed = true;
       this.write(`wash: failed to start: ${String(error)}\r\nPress any key to close the terminal.\r\n`);
       return;
@@ -45,9 +51,17 @@ export class WashPty implements vscode.Pseudoterminal {
   }
 
   close(): void {
+    this.closed = true;
+    this.pendingInput = "";
     this.running?.abort();
     this.terminalInput?.end();
     this.releaseShell?.();
+  }
+
+  invalidateWorkspace(): void {
+    if (this.closed) return;
+    this.close();
+    this.write("\r\nWash: Workspace folders changed. Open a new Wash terminal to continue.\r\n");
   }
 
   /** ターミナルを閉じる。登録コマンドの反映対象からも外す。 */
@@ -66,6 +80,7 @@ export class WashPty implements vscode.Pseudoterminal {
   }
 
   handleInput(data: string): void {
+    if (this.closed) return;
     if (this.failed) {
       this.exit(1);
       return;
@@ -85,7 +100,7 @@ export class WashPty implements vscode.Pseudoterminal {
 
   /** 溜まった入力を処理する。行が確定したら実行し、残りは実行後に処理する。 */
   private drain(): void {
-    if (this.running || this.completing || !this.shell) return;
+    if (this.closed || this.running || this.completing || !this.shell) return;
     const keys = splitKeys(this.pendingInput);
     this.pendingInput = "";
     let edited = false;
@@ -131,6 +146,7 @@ export class WashPty implements vscode.Pseudoterminal {
       this.running = new AbortController();
       let output = "";
       const write = (text: string) => {
+        if (this.closed) return;
         if (text) output = text;
         this.write(toTerminal(text));
       };
@@ -140,6 +156,7 @@ export class WashPty implements vscode.Pseudoterminal {
         });
         this.terminalInput = input;
         const result = await this.shell!.exec(line, this.running.signal, input);
+        if (this.closed) return;
         write(result.stdout);
         write(result.stderr);
         if (result.exited) {
@@ -153,6 +170,7 @@ export class WashPty implements vscode.Pseudoterminal {
         this.terminalInput = undefined;
         this.running = undefined;
       }
+      if (this.closed) return;
       // 改行で終わらない出力の後でも、プロンプトを行頭から表示する。
       if (output && !output.endsWith("\n")) this.write("\r\n");
     }
@@ -166,6 +184,7 @@ export class WashPty implements vscode.Pseudoterminal {
     try {
       const text = this.editor.beforeCursor;
       const { start, candidates, descriptions } = await this.shell!.complete?.(text) ?? { start: 0, candidates: [] };
+      if (this.closed) return;
       const word = text.slice(start);
       const common = commonPrefix(candidates);
       if (candidates.length === 0) {

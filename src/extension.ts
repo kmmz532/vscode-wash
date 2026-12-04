@@ -23,7 +23,7 @@ interface OpenShell {
 export function activate(context: vscode.ExtensionContext): WashApi {
   const commands = new Map<string, WashCommand>();
   const aliases = new Map<string, () => string | undefined>();
-  const ptys = new WeakSet<vscode.Pseudoterminal>();
+  const ptys = new WeakMap<vscode.Pseudoterminal, WashPty>();
   const shells = new Set<OpenShell>();
 
   let persistent: Promise<Record<string, WorkspaceFileSystem>> | undefined;
@@ -77,12 +77,18 @@ export function activate(context: vscode.ExtensionContext): WashApi {
 
   const createProfile = () => {
     const pty = new WashPty(createShell, history);
-    ptys.add(pty);
+    ptys.set(pty, pty);
     return new vscode.TerminalProfile({ name: "Wash", pty });
   };
 
   context.subscriptions.push(
     vscode.window.registerTerminalProfileProvider("wash.terminal", { provideTerminalProfile: createProfile }),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => {
+      for (const terminal of vscode.window.terminals) {
+        const { pty } = terminal.creationOptions as vscode.ExtensionTerminalOptions;
+        if (pty) ptys.get(pty)?.invalidateWorkspace();
+      }
+    }),
     // プロファイルから作成したターミナルはパネルが自動で表示されない場合があるため、明示的に表示する。
     vscode.window.onDidOpenTerminal((terminal) => {
       const options = terminal.creationOptions as vscode.ExtensionTerminalOptions;
