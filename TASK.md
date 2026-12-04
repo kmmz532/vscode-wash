@@ -28,6 +28,10 @@
 - [ ] `git` をWashApiでコマンドを登録する別の拡張機能 `wash-git` として試す。リポジトリは1つとし、コマンドの実装は `vscode` に依存しないディレクトリに置き、拡張機能は登録のみを行う。対象は `git` を導入していないデスクトップ版VS Codeと、vscode.devでローカルフォルダーを開いた場合とする。vscode.devでGitHubのリポジトリを開いた場合はGitHub Repositories拡張で操作できるため、対象外とする。まずは `isomorphic-git` とファイルシステムの接続を確認し、`init`/`status`/`add`/`commit`/`log`/`diff` に対応する。`clone`/`push`/`pull` はCORSプロキシと認証の扱いを決めてから判断する。配布にはExtension Packを利用し、`vscode-wash` と同時に導入できるようにする。
 - [ ] `make` を `vscode-wash` に同梱する。実装は本体と別のディレクトリに置き、公開しているWashApiのみを利用する。内部モジュールのimportはESLintの `no-restricted-imports` で禁止し、必要な機能が不足する場合はWashApiに追加する。既存実装を候補に、Makefileの依存関係と更新判定、レシピからWashのコマンドを呼ぶ方法を確認する。Like-Cの複数ソースビルド対応後に、C/C++のサンプルで動作を試す。
 
+- [ ] `registerCommand` が同名のコマンドを上書きし、`registerAlias` が無視する動作の違いを、どちらかに統一する。
+- [ ] 外部の拡張機能が互換性を判断できるように、`WashApi` に `version` を追加する。
+- [ ] Washの `fs` 追加後に、[src/test/git-status.ts](src/test/git-status.ts) を `ctx.fs` を利用する形に置き換えるか、`wash-git` へ移す。
+
 ## 実装・確認済み
 
 - [x] VS CodeのターミナルプロファイルとコマンドからWashを起動する。
