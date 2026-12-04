@@ -2,10 +2,19 @@ import * as vscode from "vscode";
 import { createJustBashShell } from "wash";
 import type { WashApi } from "../api";
 import { LineEditor, splitKeys } from "wash/terminal";
+import { displayPath } from "../wash-pty";
 import { workspaceMounts } from "../workspace-fs";
 
 // VS Code for Webの拡張機能ホスト上で、Washのシェルとワークスペースのマウントが動くことを確認する。
 export async function run(): Promise<void> {
+  // プロンプトでは、bashと同じくホームディレクトリ以下を ~ で表す。
+  for (const [cwd, home, expected] of [
+    ["/home/user", "/home/user", "~"], ["/home/user/bin", "/home/user", "~/bin"],
+    ["/home/username", "/home/user", "/home/username"], ["/workspace", "/home/user", "/workspace"], ["/x", undefined, "/x"],
+  ] as const) {
+    const actual = displayPath(cwd, home);
+    if (actual !== expected) throw new Error(`displayPath(${cwd}, ${home}): ${actual}`);
+  }
   const shell = await createJustBashShell({ mounts: workspaceMounts(), cwd: "/workspace" });
   const checks: [string, string][] = [
     ["printf '#!/bin/bash\\necho custom\\n' > ~/bin/wash-demo && chmod +x ~/bin/wash-demo && wash-demo", "custom\n"],

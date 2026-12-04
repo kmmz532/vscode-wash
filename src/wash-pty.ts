@@ -193,7 +193,7 @@ export class WashPty implements vscode.Pseudoterminal {
   }
 
   private promptText(): string {
-    return `\x1b[32m${this.shell?.cwd ?? ""}\x1b[0m$ `;
+    return `\x1b[32m${displayPath(this.shell?.cwd ?? "", this.shell?.home)}\x1b[0m$ `;
   }
 
   private showPrompt(): void {
@@ -217,4 +217,11 @@ function commonPrefix(values: string[]): string {
 
 function toTerminal(text: string): string {
   return text.replace(/\r?\n/g, "\r\n");
+}
+
+/** bashと同じく、ホームディレクトリとその配下を ~ で表す。 */
+export function displayPath(cwd: string, home: string | undefined): string {
+  if (!home || home === "/") return cwd;
+  if (cwd === home) return "~";
+  return cwd.startsWith(home + "/") ? "~" + cwd.slice(home.length) : cwd;
 }
