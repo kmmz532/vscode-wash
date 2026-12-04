@@ -76,7 +76,7 @@
   "scripts": {
     "build": "esbuild --alias:wash=./wash/src --bundle --format=cjs --platform=browser --external:vscode --conditions=browser --alias:node:zlib=./src/shims/zlib.ts src/extension.ts --outfile=dist/extension.js --sourcemap",
     "build:test": "esbuild --alias:wash=./wash/src --bundle --format=cjs --platform=browser --external:vscode --conditions=browser --alias:node:zlib=./src/shims/zlib.ts src/test/index.ts --outfile=dist/test.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && node scripts/check-imports.mjs",
     "web": "npm run build && vscode-test-web --extensionDevelopmentPath=. .",
     "test:web": "npm run build && npm run build:test && node -e \"require('fs').mkdirSync('.vscode-test-workspace',{recursive:true})\" && vscode-test-web --port=3010 --headless --browserType=chromium --extensionDevelopmentPath=. --extensionTestsPath=dist/test.js .vscode-test-workspace",
     "vscode:prepublish": "npm run build",
