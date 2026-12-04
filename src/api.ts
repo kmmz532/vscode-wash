@@ -57,6 +57,10 @@ export interface WashTerminal {
   /** 1行を読む。改行を含む。EOFでは null を返す。 */
   readLine(): Promise<string | null>;
   write(text: string): void;
+  /** 端末の列数。不明な場合は undefined。 */
+  readonly columns?: number;
+  /** 端末の行数。不明な場合は undefined。 */
+  readonly rows?: number;
 }
 
 export type WashFileType = "file" | "directory";

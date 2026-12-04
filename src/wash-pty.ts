@@ -25,8 +25,10 @@ export class WashPty implements vscode.Pseudoterminal {
     private readonly history: History,
   ) {}
 
+  private dimensions?: vscode.TerminalDimensions;
+
   async open(dimensions: vscode.TerminalDimensions | undefined): Promise<void> {
-    if (dimensions) this.editor.columns = dimensions.columns;
+    if (dimensions) this.setDimensions(dimensions);
     this.write("Wash (Web Unix-like Shell)\r\n");
     try {
       const [created, entries] = await Promise.all([this.createShell(), this.history.load()]);
@@ -55,7 +57,12 @@ export class WashPty implements vscode.Pseudoterminal {
   }
 
   setDimensions(dimensions: vscode.TerminalDimensions): void {
+    this.dimensions = dimensions;
     this.editor.columns = dimensions.columns;
+    if (this.terminalInput) {
+      this.terminalInput.columns = dimensions.columns;
+      this.terminalInput.rows = dimensions.rows;
+    }
   }
 
   handleInput(data: string): void {
@@ -128,7 +135,9 @@ export class WashPty implements vscode.Pseudoterminal {
         this.write(toTerminal(text));
       };
       try {
-        const input = new TerminalLineInput(write, { holdTypeahead: true });
+        const input = new TerminalLineInput(write, {
+          holdTypeahead: true, columns: this.dimensions?.columns, rows: this.dimensions?.rows,
+        });
         this.terminalInput = input;
         const result = await this.shell!.exec(line, this.running.signal, input);
         write(result.stdout);
