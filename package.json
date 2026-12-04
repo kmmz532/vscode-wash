@@ -68,6 +68,7 @@
     "@types/vscode": "^1.90.0",
     "@vscode/test-web": "^0.0.81",
     "esbuild": "^0.28.2",
+    "isomorphic-git": "1.45.0",
     "typescript": "^7.0.2"
   }
 }
