@@ -5,7 +5,7 @@
   "version": "0.0.1",
   "publisher": "kmmz1127",
   "license": "MIT",
-  "private": true,
+  "private": false,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kmmz532/vscode-wash.git"
