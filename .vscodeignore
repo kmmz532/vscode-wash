@@ -14,3 +14,4 @@ dist/*-test.js
 dist/*.vsix
 .gitignore
 scripts/**
+.vscode-test-workspace/**
