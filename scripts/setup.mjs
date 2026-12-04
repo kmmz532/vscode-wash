@@ -40,7 +40,29 @@ function collectSubmodules(directory) {
     if (!path) continue;
     if (line.startsWith("-")) run(`git submodule update --init -- "${path}"`, directory);
     const child = join(directory, path);
+    attachToMain(child);
     repositories.push(child);
     collectSubmodules(child);
   }
+}
+
+/**
+ * サブモジュールはブランチのない状態で取得されるため、そのままではコミットしてもpushできない。
+ * origin/main と同じコミットにある場合だけ main ブランチへ切り替える。
+ * ローカルの main にpushしていないコミットがある場合は、上書きしないよう何もしない。
+ */
+function attachToMain(directory) {
+  const git = (command) => {
+    try {
+      return read(`git ${command}`, directory).trim();
+    } catch {
+      return undefined;
+    }
+  };
+  if (git("symbolic-ref -q HEAD") !== undefined) return;
+  const head = git("rev-parse HEAD");
+  if (!head || head !== git("rev-parse --verify -q origin/main")) return;
+  const local = git("rev-parse --verify -q refs/heads/main");
+  if (local !== undefined && git(`merge-base --is-ancestor ${local} ${head}`) === undefined) return;
+  run("git checkout -q -B main origin/main", directory);
 }
