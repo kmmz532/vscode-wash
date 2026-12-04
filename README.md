@@ -2,13 +2,13 @@
 
 [English](README.md) | [日本語](README.ja.md)
 
-A Unix-like terminal for VS Code for the Web, powered by [Wash](https://github.com/kmmz532/wash). Run common shell commands and work with workspace files in your browser.
+A Unix-like terminal for VSCode for Web, powered by [Wash](https://github.com/kmmz532/wash). Run common shell commands and work with workspace files in your browser.
 
 ## Getting started
 
 The extension ID is `kmmz1127.vscode-wash`. To try a local build, follow the [development instructions](#development).
 
-1. Open a folder in VS Code for the Web.
+1. Open a folder in VSCode for Web.
 2. Run **Wash: Open Terminal** from the Command Palette, or select the **Wash** terminal profile.
 3. Run `pwd` to see the current directory. Try `ls`, `cat`, or `grep --help` for common file and text operations.
 

@@ -2,13 +2,13 @@
 
 [English](README.md) | [日本語](README.ja.md)
 
-[Wash](https://github.com/kmmz532/wash) をVS Code for the Webのターミナルで使うための拡張機能です。ブラウザでシェルコマンドを実行し、ワークスペースのファイルを操作できます。
+[Wash](https://github.com/kmmz532/wash) をVSCode for Webのターミナルで使うための拡張機能です。ブラウザでシェルコマンドを実行し、ワークスペースのファイルを操作できます。
 
 ## 使い方
 
 拡張IDは `kmmz1127.vscode-wash` です。ローカルビルドを試す場合は [開発環境での起動](#開発環境での起動) を参照してください。
 
-1. VS Code for the Webでフォルダーを開きます。
+1. VSCode for Webでフォルダーを開きます。
 2. コマンドパレットから **Wash: Open Terminal** を実行するか、ターミナルプロファイルの **Wash** を選びます。
 3. `pwd` で現在のディレクトリを確認できます。`ls`、`cat`、`grep --help` も使えます。
 

@@ -1,6 +1,6 @@
 # vscode-wash 要件定義
 
-vscode-washはVS Code for the WebのターミナルでWashを提供する。開いているワークスペースをシェルから操作でき、外部拡張がコマンドを追加できることを目指す。
+vscode-washはVSCode for WebのターミナルでWashを提供する。開いているワークスペースをシェルから操作でき、外部拡張がコマンドを追加できることを目指す。
 
 ## 現行の要件
 

@@ -15,7 +15,7 @@
 - [x] `kmmz1127.vscode-wash` 0.0.1のVSIXを作成し、拡張本体、MITライセンス、`THIRD_PARTY_NOTICES` が同梱されることを確認した。展開した配布物でChromiumのWebテストが通ることも確認した。
 - [x] 配布先をVS Code Marketplace、Open VSX、GitHub Releasesの3か所とし、`npm run release`（`scripts/publish.mjs`）で同じVSIXを公開する。
 - [ ] 初回版のバージョンを確定して公開する。Like-Cが `extensionDependencies` で本拡張を参照するため、Like-Cより先に公開する。
-- [ ] クリーンなVS Code for the Web環境に配布物をインストールし、Washの起動、UTF-8ファイルの読み書き、設定と履歴、外部拡張からのコマンド登録を確認する。
+- [ ] クリーンなVSCode for Web環境に配布物をインストールし、Washの起動、UTF-8ファイルの読み書き、設定と履歴、外部拡張からのコマンド登録を確認する。
 - [x] READMEを英語・日本語で整備し、起動、マウント、永続化、対話入力、拡張API、ライセンスを記載する。
 - [ ] 配布先の確定後、READMEに公開インストール先を掲載する。
 
@@ -26,7 +26,7 @@
 ## 追加コマンド
 
 - [x] `git` をWashApiでコマンドを登録する別の拡張機能 [wash-git](https://github.com/kmmz532/wash-git) として作成した。`isomorphic-git` を使用し、`init`/`status`/`add`/`rm`/`restore`/`reset`/`commit`/`log`/`diff`/`branch`/`switch`/`checkout`/`config` に対応する。リモート操作には対応しない。`extensionDependencies` で本拡張を指定するため、Extension Packは使用しない。
-  - [x] VS Code for the Webに本拡張と `wash-git` を読み込み、Washのターミナルから `git` を実行できることを確認した。`wash-git` のCIで `npm run test:web` として実行する。
+  - [x] VSCode for Webに本拡張と `wash-git` を読み込み、Washのターミナルから `git` を実行できることを確認した。`wash-git` のCIで `npm run test:web` として実行する。
 - [x] `make` を `vscode-wash` に同梱する。実装は本体と別のディレクトリに置き、公開しているWashApiのみを利用する。内部モジュールのimportはESLintの `no-restricted-imports` で禁止し、必要な機能が不足する場合はWashApiに追加する。既存実装を候補に、Makefileの依存関係と更新判定、レシピからWashのコマンドを呼ぶ方法を確認する。Like-Cの複数ソースビルド対応後に、C/C++のサンプルで動作を試す。
   - [x] `src/make/` に実装し、WashApiの `registerCommand` で登録する。変数（`=`、`:=`、`?=`、`+=`、コマンドライン指定）、置換参照、主な文字列関数、明示ルール、パターンルール、`.PHONY`、更新時刻による判定、`@`・`-` 接頭辞、`-f`・`-C`・`-n`・`-B`・`-s`・`-k` に対応した。C/C++の組み込みルールは `$(CC)`（既定は `cc`）と `$(CXX)`（既定は `g++`）を使用する。
   - [x] `wildcard`、`shell`、`foreach`、`call`、`info`・`warning`・`error` などの関数と、`!=`、`include`・`-include`、条件分岐（`ifeq`・`ifneq`・`ifdef`・`ifndef`・`else if`）、`$(@D)` などの自動変数に対応した。`eval` と `file` は未対応とし、使用した場合はエラーにする。

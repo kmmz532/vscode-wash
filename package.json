@@ -1,7 +1,7 @@
 {
   "name": "vscode-wash",
   "displayName": "Wash",
-  "description": "Web Unix-like Shell for VS Code for the Web",
+  "description": "Web Unix-like Shell for VSCode for Web",
   "version": "0.0.1",
   "publisher": "kmmz1127",
   "license": "MIT",
