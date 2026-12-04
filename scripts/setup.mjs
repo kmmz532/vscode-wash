@@ -1,12 +1,16 @@
 // npm install の prepare で実行する開発環境の準備。
 // 取得していないサブモジュールを取得し、このリポジトリと各サブモジュールでフックとgitの設定を有効にし、
 // サブモジュールの依存を取得する。gitの管理下にない場合（配布物の展開先など）は何もしない。
+// post-checkout と post-merge のフックからも実行し、ブランチの外れたサブモジュールを main に戻す。
 import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-const run = (command, cwd = ".") => execSync(command, { cwd, stdio: "inherit" });
-const read = (command, cwd = ".") => execSync(command, { cwd, encoding: "utf8" });
+// gitのフックから実行された場合、親リポジトリを指す環境変数が設定されている。
+// サブモジュールに対するgitコマンドがそれを引き継がないよう、取り除いて実行する。
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^GIT_(DIR|INDEX_FILE|WORK_TREE|PREFIX)$/.test(name)));
+const run = (command, cwd = ".") => execSync(command, { cwd, env, stdio: "inherit" });
+const read = (command, cwd = ".") => execSync(command, { cwd, env, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 
 try {
   read("git rev-parse --git-dir");
@@ -67,8 +71,9 @@ function usePushProtocolOf(parent, directory) {
 
 /**
  * サブモジュールはブランチのない状態で取得されるため、そのままではコミットしてもpushできない。
- * origin/main と同じコミットにある場合だけ main ブランチへ切り替える。
- * ローカルの main にpushしていないコミットがある場合は、上書きしないよう何もしない。
+ * 親のcheckoutやpullでも、子は記録されたコミットへブランチなしで切り替わる。
+ * ローカルの main がない、または main が現在のコミットの祖先であれば、main を現在のコミットまで進めて切り替える。
+ * main に現在のコミットに含まれないコミットがある場合は、それを失わないよう何もしない。
  */
 function attachToMain(directory) {
   const git = (command) => {
@@ -80,8 +85,11 @@ function attachToMain(directory) {
   };
   if (git("symbolic-ref -q HEAD") !== undefined) return;
   const head = git("rev-parse HEAD");
-  if (!head || head !== git("rev-parse --verify -q origin/main")) return;
+  if (!head) return;
   const local = git("rev-parse --verify -q refs/heads/main");
   if (local !== undefined && git(`merge-base --is-ancestor ${local} ${head}`) === undefined) return;
-  run("git checkout -q -B main origin/main", directory);
+  run("git checkout -q -B main HEAD", directory);
+  if (git("rev-parse --verify -q refs/remotes/origin/main") !== undefined) {
+    run("git branch -q --set-upstream-to=origin/main main", directory);
+  }
 }

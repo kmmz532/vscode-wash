@@ -23,7 +23,7 @@ Washはサブモジュール `wash` として取得し、npmを介さずにソ�
 `npm install` の `prepare` で `scripts/setup.mjs` が次の準備を行う。
 
 - 取得していないサブモジュールを初期化する。取得済みのサブモジュールは、記録より先へ進めている場合があるため、記録されたコミットへ戻さない。
-- サブモジュールが `origin/main` と同じコミットにあり、ブランチのない状態であれば、`main` に切り替える。
+- ブランチのない状態のサブモジュールを `main` に戻す。ローカルの `main` がないか、現在のコミットの祖先である場合だけ、`main` を早送りして切り替える。親のcheckoutとpullの後にも、`post-checkout`・`post-merge` フックから同じ処理を実行する。
 - `core.hooksPath` を `.githooks` に設定する。`pre-commit` フックが、新しいコミットを持つサブモジュールの記録を親のコミットに含める。サブモジュールにコミットしていない変更がある場合はコミットを止める。
 - `push.recurseSubmodules` を `on-demand` に設定し、親をpushするときに未pushのサブモジュールのコミットを先にpushする。
 - `submodule.recurse` を有効にし、pullやcheckoutでサブモジュールも記録されたコミットに合わせる。
