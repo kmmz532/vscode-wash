@@ -58,6 +58,8 @@ VS Codeの設定で `wash.workspaceMount` を変更できます。変更は新�
 
 ## 他の拡張機能からコマンドを追加する
 
+[Wash プラグインの作り方](docs/api.md#wash-プラグインを作る)では、Web 拡張の設定からコマンドの登録、ビルド、動作確認までを説明します。
+
 `kmmz1127.vscode-wash` を有効化し、`registerCommand` を呼び出します。登録したコマンドと別名は、開いているターミナルを含め、次の入力行から使えます。型の定義は、`vscode` 以外に依存しない [src/api.ts](src/api.ts) にあります。
 
 - コマンド名と別名に使える文字は英数字、`_`、`+`、`-` です。同じ名前が登録済みの場合、`registerCommand` と `registerAlias` はエラーを投げます。

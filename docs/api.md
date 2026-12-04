@@ -4,6 +4,85 @@
 
 WashApiは、他の拡張機能がWashにコマンドと別名を追加するためのAPIである。本書は初回リリースの版1を定める。
 
+## Wash プラグインを作る
+
+VS Code 拡張から Wash ターミナルにコマンドを追加する例です。自分のアプリにシェルを組み込む場合は、[Wash 本体のコマンド追加ガイド](https://github.com/kmmz532/wash/blob/main/docs/shell-io-and-mounts.md#追加コマンドを作る)を参照してください。
+
+### 1. 拡張機能を設定する
+
+新しい VS Code Web 拡張の `package.json` に次の項目を追加します。起動後にプラグインが有効化され、Wash にコマンドを登録します。Wash の機能が必須のプラグインでは、`extensionDependencies` を宣言するとインストール時に Wash も取得されます。 [VS Code の Web 拡張ガイド](https://code.visualstudio.com/api/extension-guides/web-extensions)
+
+```json
+{
+  "browser": "./dist/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "extensionDependencies": ["kmmz1127.vscode-wash"]
+}
+```
+
+### 2. コマンドと別名を登録する
+
+使う Wash のリリースに対応する [`src/api.ts`](../src/api.ts) をプラグインの `src/wash-api.ts` にコピーし、型だけを参照します。実行時の API は有効化した Wash 拡張から受け取ります。
+
+```ts
+import * as vscode from "vscode";
+import type { WashApi } from "./wash-api";
+
+export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  const wash = vscode.extensions.getExtension<WashApi>("kmmz1127.vscode-wash");
+  const api = await wash?.activate();
+  if (!api || api.version < 1) {
+    throw new Error("Wash API version 1 or later is required.");
+  }
+
+  context.subscriptions.push(api.registerCommand({
+    name: "wash-hello",
+    description: "Greet someone by argument or standard input",
+    async run(args, ctx) {
+      const name = args.join(" ") || ctx.stdin.trim() || "Wash";
+      return { stdout: `Hello, ${name}!\n`, stderr: "", exitCode: 0 };
+    },
+    async complete(args) {
+      const prefix = args.at(-1) ?? "";
+      return ["Ada", "Grace"].filter((name) => name.startsWith(prefix));
+    },
+  }));
+
+  context.subscriptions.push(api.registerAlias("wash-hi", () => "wash-hello"));
+}
+```
+
+`context.subscriptions` に登録の戻り値を入れると、拡張の無効化時に登録が解除されます。Wash 連携が任意なら `extensionDependencies` を外し、Wash が見つかったときだけ登録します。
+
+### 3. ビルドして試す
+
+Web 拡張としてビルドします。esbuild を使う場合は次のコマンドで、マニフェストの `browser` が指すファイルを作れます。
+
+```sh
+npm install -D esbuild
+npx esbuild src/extension.ts --bundle --platform=browser --format=cjs --external:vscode --outfile=dist/extension.js
+```
+
+型チェックに使う `@types/vscode` は、プラグインの `engines.vscode` に合わせます。
+
+Wash をソースからビルドして一緒に試す場合は、プラグインのルートから次のように起動できます。`../vscode-wash` はビルド済みの Wash 拡張があるフォルダーに置き換えてください。
+
+```sh
+npx @vscode/test-web --extensionDevelopmentPath=. --extensionPath=../vscode-wash .
+```
+
+開発ホストのコマンドパレットから **Wash: Open Terminal** を実行します。
+
+```sh
+wash-hello Ada
+printf 'Grace' | wash-hello
+wash-hi
+```
+
+順に `Hello, Ada!`、`Hello, Grace!`、`Hello, Wash!` が表示されます。`wash-hello G` の後で Tab を押すと `Grace` が補完されます。ファイル操作には `ctx.fs` を使い、時間のかかる処理には `ctx.signal` を渡してください。
+
+既存のプラグインでは [Wash Git の登録コード](https://github.com/kmmz532/wash-git/blob/main/src/extension.ts)も参考になります。
+
 ## 責任分担
 
 | 対象 | 責任 | VS Codeへの依存 |
@@ -23,7 +102,7 @@ const extension = vscode.extensions.getExtension<WashApi>("kmmz1127.vscode-wash"
 const api = await extension?.activate();
 ```
 
-利用側は `package.json` の `extensionDependencies` に `kmmz1127.vscode-wash` を指定する。
+Wash を必須とする拡張は `package.json` の `extensionDependencies` に `kmmz1127.vscode-wash` を指定する。
 
 ## 版
 

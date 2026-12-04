@@ -59,6 +59,8 @@ Set `wash.workspaceMount` in VS Code Settings. Changes apply to terminals opened
 
 ## Register a command from another extension
 
+Follow the [Wash plugin guide](docs/api.md#wash-プラグインを作る) to configure, build, and test a web extension that adds a command to the Wash terminal.
+
 Activate `kmmz1127.vscode-wash` and use its `registerCommand` API. Registered commands and aliases take effect from the next input line, including in terminals that are already open. Type definitions are in [src/api.ts](src/api.ts), which depends only on `vscode`.
 
 - Command and alias names may contain letters, digits, `_`, `+`, and `-`. `registerCommand` and `registerAlias` throw when the name is already registered.
