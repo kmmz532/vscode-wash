@@ -68,7 +68,7 @@ export function activate(context: vscode.ExtensionContext): WashApi {
 
   return {
     registerAlias(name, expansion) {
-      if (!/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(name)) throw new Error(`Invalid alias name: ${name}`);
+      if (!/^[a-zA-Z_][a-zA-Z0-9_+-]*$/.test(name)) throw new Error(`Invalid alias name: ${name}`);
       if (aliases.has(name)) return new vscode.Disposable(() => {});
       aliases.set(name, expansion);
       return new vscode.Disposable(() => {

@@ -65,8 +65,10 @@ export async function run(): Promise<void> {
     run: async (args, ctx) => ({ stdout: `hello ${args[0]} ${ctx.stdin}`, stderr: "", exitCode: 0 }),
   });
   const alias = api.registerAlias("wash-invoke", () => aliasEnabled ? "hello world" : undefined);
+  const plusAlias = api.registerAlias("hello++", () => "hello plus");
   let aliasEnabled = true;
   try {
+    await runInTerminal("hello++", "hello plus ");
     await runInTerminal("printf input | wash-invoke", "hello world input");
     await runInTerminal("unalias wash-invoke && ! type wash-invoke >/dev/null 2>&1 && echo alias-removed", "alias-removed\r\n");
     aliasEnabled = false;
@@ -81,6 +83,7 @@ export async function run(): Promise<void> {
     );
   } finally {
     alias.dispose();
+    plusAlias.dispose();
     registration.dispose();
   }
   const configuration = vscode.workspace.getConfiguration("wash");
