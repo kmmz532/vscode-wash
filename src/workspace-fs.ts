@@ -72,7 +72,19 @@ export class WorkspaceFileSystem implements WashFileSystem {
   }
 
   createDirectory(path: string): Promise<void> {
-    return this.ordered(() => call(() => vscode.workspace.fs.createDirectory(this.uri(path))));
+    return this.ordered(() => this.createDirectoryWithParents(path));
+  }
+
+  private async createDirectoryWithParents(path: string): Promise<void> {
+    const create = () => call(() => vscode.workspace.fs.createDirectory(this.uri(path)));
+    try {
+      await create();
+    } catch (error) {
+      const slash = path.lastIndexOf("/");
+      if (!(error instanceof WashFsError) || error.code !== "ENOENT" || slash <= 0) throw error;
+      await this.createDirectoryWithParents(path.slice(0, slash));
+      await create();
+    }
   }
 
   delete(path: string, options: { recursive: boolean }): Promise<void> {
