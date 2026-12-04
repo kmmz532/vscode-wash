@@ -15,3 +15,5 @@ dist/*.vsix
 .gitignore
 scripts/**
 .vscode-test-workspace/**
+wash/**
+.githooks/**

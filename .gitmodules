@@ -1,0 +1,3 @@
+[submodule "wash"]
+	path = wash
+	url = https://github.com/kmmz532/wash.git

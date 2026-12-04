@@ -1,0 +1,15 @@
+#!/bin/sh
+# サブモジュールに新しいコミットがあれば、このコミットにその記録を含める。
+# サブモジュールにコミットしていない変更がある場合は、記録がずれないようにコミットを止める。
+[ -f .gitmodules ] || exit 0
+status=0
+for path in $(git config --file .gitmodules --get-regexp '\.path$' | awk '{ print $2 }'); do
+  [ -e "$path/.git" ] || continue
+  if [ -n "$(git -C "$path" status --porcelain)" ]; then
+    echo "pre-commit: $path has uncommitted changes. Commit them in $path first." >&2
+    status=1
+    continue
+  fi
+  git add "$path"
+done
+exit $status
