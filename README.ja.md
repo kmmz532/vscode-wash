@@ -14,6 +14,21 @@
 
 ↑↓でコマンド履歴を呼び出せます。Home、End、Delete、Ctrl+A、Ctrl+E、Ctrl+U、Ctrl+K、Ctrl+W、Ctrl+Lでコマンド行を編集できます。Tabキーでコマンド名とパスを補完できます。複数行を貼り付けると、1行ずつ順に実行します。`exit` でターミナルを閉じます。`make; exit` のように他のコマンドと組み合わせた行でも閉じます。空の行でCtrl+Dを押した場合も閉じます。中断に対応するコマンドはCtrl+Cで停止できます。対話入力に対応するコマンドでは、Ctrl+Dで入力の終了を伝えられます。
 
+## 同梱の `make`
+
+`make` コマンドを同梱しています。`Makefile`（または `makefile`、`GNUmakefile`）を読み、前提より古いターゲットを作り直します。
+
+- 変数（`=`、`:=`、`?=`、`+=`、`!=`、コマンドラインでの指定）、置換参照、`wildcard`・`patsubst`・`foreach`・`call`・`shell` などの関数
+- 明示ルール、パターンルール、`.PHONY`、`include`、条件分岐（`ifeq`、`ifneq`、`ifdef`、`ifndef`）
+- `$(CC)`（既定は `cc`）と `$(CXX)`（既定は `g++`）を使用するC/C++の組み込みルール
+- オプション `-f`、`-C`、`-n`、`-B`、`-s`、`-k`。`-j` は受け付けますが、レシピは1つずつ実行します
+
+`eval` と `file` には対応していません。[Like-C](https://github.com/kmmz532/vscode-like-c)を導入すると、`cc` と `g++` でC/C++をWebAssemblyにコンパイルできます。
+
+## Git
+
+Washで `git` を使うには、[Wash Git](https://github.com/kmmz532/wash-git)を導入します。ローカルのリポジトリを操作でき、リモート操作には対応していません。
+
 ## マウントと保存先
 
 | パス | 動作 |

@@ -17,3 +17,4 @@ scripts/**
 .vscode-test-workspace/**
 wash/**
 .githooks/**
+.gitmodules

@@ -14,6 +14,21 @@ The extension ID is `kmmz1127.vscode-wash`. To try a local build, follow the [de
 
 Use ↑ and ↓ for command history. Home, End, Delete, Ctrl+A, Ctrl+E, Ctrl+U, Ctrl+K, Ctrl+W, and Ctrl+L edit the command line. Tab completes command names and paths. Pasted lines run in order. `exit` closes the terminal, including in a line such as `make; exit`. Ctrl+D on an empty line also closes it. Ctrl+C interrupts supported commands. Commands that support interactive input also accept Ctrl+D to signal end of input.
 
+## Bundled `make`
+
+Wash includes a `make` command. It reads `Makefile` (or `makefile`, `GNUmakefile`) and rebuilds targets whose prerequisites are newer.
+
+- Variables (`=`, `:=`, `?=`, `+=`, `!=`, command-line assignments), substitution references, and common functions such as `wildcard`, `patsubst`, `foreach`, `call`, and `shell`
+- Explicit rules, pattern rules, `.PHONY`, `include`, and conditionals (`ifeq`, `ifneq`, `ifdef`, `ifndef`)
+- Built-in rules for C and C++ that use `$(CC)` (default `cc`) and `$(CXX)` (default `g++`)
+- Options `-f`, `-C`, `-n`, `-B`, `-s`, and `-k`. `-j` is accepted, but recipes run one at a time
+
+`eval` and `file` are not supported. With [Like-C](https://github.com/kmmz532/vscode-like-c), `cc` and `g++` compile C and C++ to WebAssembly.
+
+## Git
+
+To use `git` in Wash, install [Wash Git](https://github.com/kmmz532/wash-git). It works with local repositories and does not support remote operations.
+
 ## Workspace and storage
 
 | Location | Behavior |

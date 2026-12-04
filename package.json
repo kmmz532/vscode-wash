@@ -10,9 +10,25 @@
     "type": "git",
     "url": "git+https://github.com/kmmz532/vscode-wash.git"
   },
+  "bugs": {
+    "url": "https://github.com/kmmz532/vscode-wash/issues"
+  },
+  "homepage": "https://github.com/kmmz532/vscode-wash#readme",
   "engines": {
     "vscode": "^1.90.0"
   },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "terminal",
+    "shell",
+    "bash",
+    "make",
+    "vscode.dev",
+    "github.dev",
+    "web"
+  ],
   "browser": "./dist/extension.js",
   "activationEvents": [],
   "contributes": {
