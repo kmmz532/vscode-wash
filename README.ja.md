@@ -4,6 +4,11 @@
 
 [Wash](https://github.com/kmmz532/wash) をVSCode for Webのターミナルで使うための拡張機能です。ブラウザでシェルコマンドを実行し、ワークスペースのファイルを操作できます。
 
+- https://marketplace.visualstudio.com/items?itemName=kmmz1127.vscode-wash
+- https://open-vsx.org/extension/kmmz1127/vscode-wash
+
+<img width="802" height="385" alt="image" src="https://github.com/user-attachments/assets/61e1453d-6003-4e20-8713-ae253983ca0f" />
+
 ## 使い方
 
 拡張IDは `kmmz1127.vscode-wash` です。ローカルビルドを試す場合は [開発環境での起動](#開発環境での起動) を参照してください。
