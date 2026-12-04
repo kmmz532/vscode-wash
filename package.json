@@ -5,6 +5,7 @@
   "version": "0.0.1",
   "publisher": "kmmz1127",
   "license": "MIT",
+  "icon": "images/icon.png",
   "private": false,
   "repository": {
     "type": "git",
