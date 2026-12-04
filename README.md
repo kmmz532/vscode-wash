@@ -42,7 +42,7 @@ Activate `kmmz1127.vscode-wash` and use its `registerCommand` API. Registered co
 
 - Command and alias names may contain letters, digits, `_`, `+`, and `-`. `registerCommand` and `registerAlias` throw when the name is already registered.
 - A command can use `fs` in its context to access files in the Wash path space, and `exec` to run a line in the same shell.
-- `api.version` reports the API version. The current version is `2`.
+- `api.version` reports the API version. The current version is `1`. See [docs/api.md](docs/api.md) for the versioning policy.
 
 ```ts
 const wash = vscode.extensions.getExtension("kmmz1127.vscode-wash");

@@ -44,3 +44,11 @@
 - [x] `ls; exit` のように、`exit` を他のコマンドと組み合わせた行でもターミナルを閉じる。
 - [x] Tabキーによるコマンド名・パスの補完を追加する。
 - [x] Washの `base64`・`hex` 読み込み修正、`exit` の検出、補完を含む `v0.0.1`（`a146fc7`）へ更新する。
+
+## WashApiの整備（[設計](docs/api.md)）
+
+- [x] WashApiの設計を [docs/api.md](docs/api.md) にまとめ、初回リリースの版を1とする。
+- [ ] washへ移した行編集と入力処理を使用する。
+- [ ] `WashCommand` の `description` と `complete`、`WashCommandContext` の `toUri` を追加する。
+- [ ] 登録と解除を、開いているターミナルの次の入力行から反映する。
+- [ ] `WashApi` と関連する型を自己完結した `api.d.ts` として公開する。

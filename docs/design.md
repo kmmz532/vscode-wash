@@ -1,6 +1,6 @@
 # vscode-wash 基本設計
 
-[要件定義](requirements.md) · [端末と配布の設計](terminal-and-release.md)
+[要件定義](requirements.md) · [端末と配布の設計](terminal-and-release.md) · [WashApi 設計](api.md)
 
 ## 構成
 

@@ -14,8 +14,8 @@ export interface WashApi {
   registerAlias(name: string, expansion: () => string | undefined): vscode.Disposable;
 }
 
-/** 現在のWashApiの版。2: 重複登録をエラーにし、コマンドに fs と exec を渡す。 */
-export const WASH_API_VERSION = 2;
+/** 現在のWashApiの版。初回リリースは1。版の方針は docs/api.md を参照。 */
+export const WASH_API_VERSION = 1;
 const NAME = /^[a-zA-Z_][a-zA-Z0-9_+-]*$/;
 
 export function activate(context: vscode.ExtensionContext): WashApi {

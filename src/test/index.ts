@@ -68,7 +68,7 @@ export async function run(): Promise<void> {
   const plusAlias = api.registerAlias("hello++", () => "hello plus");
   let aliasEnabled = true;
   try {
-    if (api.version < 2) throw new Error(`WashApi version: ${api.version}`);
+    if (api.version !== 1) throw new Error(`WashApi version: ${api.version}`);
     for (const register of [
       () => api.registerCommand({ name: "hello", run: async () => ({ stdout: "", stderr: "", exitCode: 0 }) }),
       () => api.registerAlias("wash-invoke", () => "true"),
