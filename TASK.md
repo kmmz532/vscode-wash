@@ -25,8 +25,8 @@
 
 ## 追加コマンド
 
-- [ ] `vscode-wash` に `git` を同梱する案を試す。初回リリースには含めない。まずは既存のコマンド登録の仕組みで、`.git` を読めるワークスペースに対して `git status` を実行する。`isomorphic-git` とファイルシステムの接続を確認し、コミットやリモート操作の対応範囲はその結果を踏まえて決める。
-- [ ] `vscode-wash` に `make` を同梱する方式を検討する。既存実装を候補に、Makefileの依存関係と更新判定、レシピからWashのコマンドを呼ぶ方法を確認する。Like-Cの複数ソースビルド対応後に、C/C++のサンプルで動作を試す。
+- [ ] `git` をWashApiでコマンドを登録する別の拡張機能 `wash-git` として試す。リポジトリは1つとし、コマンドの実装は `vscode` に依存しないディレクトリに置き、拡張機能は登録のみを行う。対象は `git` を導入していないデスクトップ版VS Codeと、vscode.devでローカルフォルダーを開いた場合とする。vscode.devでGitHubのリポジトリを開いた場合はGitHub Repositories拡張で操作できるため、対象外とする。まずは `isomorphic-git` とファイルシステムの接続を確認し、`init`/`status`/`add`/`commit`/`log`/`diff` に対応する。`clone`/`push`/`pull` はCORSプロキシと認証の扱いを決めてから判断する。配布にはExtension Packを利用し、`vscode-wash` と同時に導入できるようにする。
+- [ ] `make` を `vscode-wash` に同梱する。実装は本体と別のディレクトリに置き、公開しているWashApiのみを利用する。内部モジュールのimportはESLintの `no-restricted-imports` で禁止し、必要な機能が不足する場合はWashApiに追加する。既存実装を候補に、Makefileの依存関係と更新判定、レシピからWashのコマンドを呼ぶ方法を確認する。Like-Cの複数ソースビルド対応後に、C/C++のサンプルで動作を試す。
 
 ## 実装・確認済み
 
