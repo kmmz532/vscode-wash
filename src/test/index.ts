@@ -28,7 +28,29 @@ export async function run(): Promise<void> {
   }
 
   // シェルからの書き込みがVS Codeのワークスペースに反映されていることを確認する。
+  const [firstFolder] = vscode.workspace.workspaceFolders!;
+  const secondUri = vscode.Uri.joinPath(firstFolder.uri, "wash-test", "sub");
+  const multi = workspaceMounts([
+    { ...firstFolder, name: "first" },
+    { uri: secondUri, name: "second folder", index: 1 },
+  ]);
+  const multiShell = await createJustBashShell({ mounts: multi, cwd: "/workspace" });
+  const multiResult = await multiShell.exec("pwd && cat /workspace/first/wash-test/a.txt && ls '/workspace/second folder'");
+  if (multiResult.exitCode !== 0 || multiResult.stdout !== "/workspace\n\u3042\u3044\u3046\nmore\nc.txt\n") {
+    throw new Error(`Multi-folder mounts: ${JSON.stringify(multiResult)}`);
+  }
+  const withoutWorkspace = workspaceMounts([]);
+  if (Object.keys(withoutWorkspace).length || (await createJustBashShell({ mounts: withoutWorkspace })).cwd !== "/home/user") {
+    throw new Error("Wash must start at home when no workspace is open.");
+  }
   const root = vscode.workspace.workspaceFolders![0].uri;
+  for (let attempt = 0; attempt < 25; attempt++) {
+    const line = `mkdir -p copy-${attempt}/sub && printf '%s' '${attempt}' > copy-${attempt}/source && cp copy-${attempt}/source copy-${attempt}/sub/dest && cat copy-${attempt}/sub/dest`;
+    const result = await shell.exec(line);
+    if (result.exitCode !== 0 || result.stderr || result.stdout !== String(attempt)) {
+      throw new Error(`Immediate copy attempt ${attempt}: ${JSON.stringify(result)}`);
+    }
+  }
   const text = new TextDecoder().decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(root, "wash-test/a.txt")));
   if (text !== "あいう\nmore\n") throw new Error(`workspace content: ${JSON.stringify(text)}`);
 

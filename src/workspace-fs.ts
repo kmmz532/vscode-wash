@@ -120,11 +120,12 @@ export class WorkspaceFileSystem implements WashFileSystem {
  * 開いているワークスペースフォルダーのマウント表を作る。
  * フォルダーが1つなら /workspace、複数なら /workspace/<フォルダー名> にマウントする。
  */
-export function workspaceMounts(): Record<string, WashFileSystem> {
+export function workspaceMounts(
+  folders: readonly vscode.WorkspaceFolder[] = vscode.workspace.workspaceFolders ?? [],
+): Record<string, WashFileSystem> {
   const mode = vscode.workspace.getConfiguration("wash").get<string>("workspaceMount", "readWrite");
   if (mode === "disabled") return {};
   const readOnly = mode === "readOnly";
-  const folders = vscode.workspace.workspaceFolders ?? [];
   if (folders.length === 1) return { "/workspace": new WorkspaceFileSystem(folders[0].uri, readOnly) };
   return Object.fromEntries(folders.map((folder) => [`/workspace/${folder.name}`, new WorkspaceFileSystem(folder.uri, readOnly)]));
 }
