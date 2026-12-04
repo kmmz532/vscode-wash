@@ -24,6 +24,7 @@ for (const directory of repositories) {
   if (existsSync(join(directory, ".githooks"))) run("git config core.hooksPath .githooks", directory);
   run("git config push.recurseSubmodules on-demand", directory);
   run("git config submodule.recurse true", directory);
+  if (directory !== ".") usePushProtocolOf(".", directory);
   if (directory !== "." && existsSync(join(directory, "package-lock.json")) && !existsSync(join(directory, "node_modules"))) {
     run("npm ci --no-audit --no-fund", directory);
   }
@@ -43,6 +44,24 @@ function collectSubmodules(directory) {
     attachToMain(child);
     repositories.push(child);
     collectSubmodules(child);
+  }
+}
+
+/**
+ * サブモジュールはHTTPSのURLで登録されている。親をSSHで取得している場合は、
+ * 子のpush先もSSHにして、親と同じ認証でpushできるようにする。取得はHTTPSのまま変えない。
+ */
+function usePushProtocolOf(parent, directory) {
+  const url = (cwd) => {
+    try {
+      return read("git remote get-url origin", cwd).trim();
+    } catch {
+      return "";
+    }
+  };
+  const child = /^https:\/\/github\.com\/(.+)$/.exec(url(directory));
+  if (url(parent).startsWith("git@github.com:") && child) {
+    run(`git config remote.origin.pushurl git@github.com:${child[1]}`, directory);
   }
 }
 
