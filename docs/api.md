@@ -89,8 +89,8 @@ vscode-washは `src/api.ts` に `WashApi` と関連する型を収める。こ�
 
 | 用途 | 現在の実装 | WashApiでの実装 |
 | --- | --- | --- |
-| ソースの読み込み | Washのパスを自前でURIに変換し、`workspace.fs` で読む | `ctx.fs` で読む |
-| 成果物の保存 | `workspace.fs` で書き、読み取り専用は設定を直接参照して判定する | `ctx.fs` で書く |
+| ソースの読み込み | Washのパスを自前でURIに変換し、`workspace.fs` で読む | `ctx.toUri` で得たURIから読む。保存前のエディターの内容を使えるよう、`workspace.fs` を使用する |
+| 成果物の保存 | `workspace.fs` で書き、読み取り専用は設定を直接参照して判定する | `ctx.fs` で書く。`/tmp` にも保存できる |
 | 診断の表示 | 自前で変換したURIを使う | `ctx.toUri` で得たURIを使う |
 | 実行用ターミナルの入力 | 行編集を複製して持つ | washの行編集を使う |
 | 別名 | `gcc`、`g++` | `gcc`、`g++`、`cc`。一般的なMakefileの `$(CC)` が動くようにする |
