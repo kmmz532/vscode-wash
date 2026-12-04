@@ -24,6 +24,7 @@ for (const directory of repositories) {
   if (existsSync(join(directory, ".githooks"))) run("git config core.hooksPath .githooks", directory);
   run("git config push.recurseSubmodules on-demand", directory);
   run("git config submodule.recurse true", directory);
+  if (directory !== ".") usePushProtocolOf(".", directory);
   if (directory !== "." && existsSync(join(directory, "package-lock.json")) && !existsSync(join(directory, "node_modules"))) {
     run("npm ci --no-audit --no-fund", directory);
   }
@@ -40,7 +41,47 @@ function collectSubmodules(directory) {
     if (!path) continue;
     if (line.startsWith("-")) run(`git submodule update --init -- "${path}"`, directory);
     const child = join(directory, path);
+    attachToMain(child);
     repositories.push(child);
     collectSubmodules(child);
   }
+}
+
+/**
+ * サブモジュールはHTTPSのURLで登録されている。親をSSHで取得している場合は、
+ * 子のpush先もSSHにして、親と同じ認証でpushできるようにする。取得はHTTPSのまま変えない。
+ */
+function usePushProtocolOf(parent, directory) {
+  const url = (cwd) => {
+    try {
+      return read("git remote get-url origin", cwd).trim();
+    } catch {
+      return "";
+    }
+  };
+  const child = /^https:\/\/github\.com\/(.+)$/.exec(url(directory));
+  if (url(parent).startsWith("git@github.com:") && child) {
+    run(`git config remote.origin.pushurl git@github.com:${child[1]}`, directory);
+  }
+}
+
+/**
+ * サブモジュールはブランチのない状態で取得されるため、そのままではコミットしてもpushできない。
+ * origin/main と同じコミットにある場合だけ main ブランチへ切り替える。
+ * ローカルの main にpushしていないコミットがある場合は、上書きしないよう何もしない。
+ */
+function attachToMain(directory) {
+  const git = (command) => {
+    try {
+      return read(`git ${command}`, directory).trim();
+    } catch {
+      return undefined;
+    }
+  };
+  if (git("symbolic-ref -q HEAD") !== undefined) return;
+  const head = git("rev-parse HEAD");
+  if (!head || head !== git("rev-parse --verify -q origin/main")) return;
+  const local = git("rev-parse --verify -q refs/heads/main");
+  if (local !== undefined && git(`merge-base --is-ancestor ${local} ${head}`) === undefined) return;
+  run("git checkout -q -B main origin/main", directory);
 }
