@@ -25,7 +25,8 @@
 
 ## 追加コマンド
 
-- [ ] `git` をWashApiでコマンドを登録する別の拡張機能 `wash-git` として試す。リポジトリは1つとし、コマンドの実装は `vscode` に依存しないディレクトリに置き、拡張機能は登録のみを行う。対象は `git` を導入していないデスクトップ版VS Codeと、vscode.devでローカルフォルダーを開いた場合とする。vscode.devでGitHubのリポジトリを開いた場合はGitHub Repositories拡張で操作できるため、対象外とする。まずは `isomorphic-git` とファイルシステムの接続を確認し、`init`/`status`/`add`/`commit`/`log`/`diff` に対応する。`clone`/`push`/`pull` はCORSプロキシと認証の扱いを決めてから判断する。配布にはExtension Packを利用し、`vscode-wash` と同時に導入できるようにする。
+- [x] `git` をWashApiでコマンドを登録する別の拡張機能 [wash-git](https://github.com/kmmz532/wash-git) として作成した。`isomorphic-git` を使用し、`init`/`status`/`add`/`rm`/`restore`/`reset`/`commit`/`log`/`diff`/`branch`/`switch`/`checkout`/`config` に対応する。リモート操作には対応しない。`extensionDependencies` で本拡張を指定するため、Extension Packは使用しない。
+  - [ ] VS Code for the Webに本拡張と `wash-git` を読み込み、Washのターミナルから `git` を実行できることを確認する。
 - [ ] `make` を `vscode-wash` に同梱する。実装は本体と別のディレクトリに置き、公開しているWashApiのみを利用する。内部モジュールのimportはESLintの `no-restricted-imports` で禁止し、必要な機能が不足する場合はWashApiに追加する。既存実装を候補に、Makefileの依存関係と更新判定、レシピからWashのコマンドを呼ぶ方法を確認する。Like-Cの複数ソースビルド対応後に、C/C++のサンプルで動作を試す。
   - [x] `src/make/` に実装し、WashApiの `registerCommand` で登録する。変数（`=`、`:=`、`?=`、`+=`、コマンドライン指定）、置換参照、主な文字列関数、明示ルール、パターンルール、`.PHONY`、更新時刻による判定、`@`・`-` 接頭辞、`-f`・`-C`・`-n`・`-B`・`-s`・`-k` に対応した。C/C++の組み込みルールは `$(CC)`（既定は `cc`）と `$(CXX)`（既定は `g++`）を使用する。
   - [x] `wildcard`、`shell`、`foreach`、`call`、`info`・`warning`・`error` などの関数と、`!=`、`include`・`-include`、条件分岐（`ifeq`・`ifneq`・`ifdef`・`ifndef`・`else if`）、`$(@D)` などの自動変数に対応した。`eval` と `file` は未対応とし、使用した場合はエラーにする。
@@ -33,7 +34,7 @@
 
 - [x] `registerCommand` が同名のコマンドを上書きし、`registerAlias` が無視する動作の違いを、どちらかに統一する。
 - [x] 外部の拡張機能が互換性を判断できるように、`WashApi` に `version` を追加する。
-- [ ] Washの `fs` 追加後に、[src/test/git-status.ts](src/test/git-status.ts) を `ctx.fs` を利用する形に置き換えるか、`wash-git` へ移す。
+- [x] `isomorphic-git` の接続を試した `src/test/git-status.ts` と開発用の依存を削除した。`git` の確認は `wash-git` で行う。
 
 ## 実装・確認済み
 
