@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { createJustBashShell, type WashCommand as ShellCommand, type WashCommandContext as ShellCommandContext, type WashShell } from "wash";
 import type { WashApi, WashCommand, WashCommandContext } from "./api";
 import { CommandHistory } from "./history";
+import { createMakeCommand } from "./make/make";
 import { WashPty } from "./wash-pty";
 import { WorkspaceFileSystem, workspaceMounts } from "./workspace-fs";
 
@@ -92,7 +93,7 @@ export function activate(context: vscode.ExtensionContext): WashApi {
     }),
   );
 
-  return {
+  const api: WashApi = {
     version: WASH_API_VERSION,
     registerAlias(name, expansion) {
       if (!NAME.test(name)) throw new Error(`Invalid alias name: ${name}`);
@@ -123,6 +124,9 @@ export function activate(context: vscode.ExtensionContext): WashApi {
       });
     },
   };
+  // 同梱のコマンドも、外部の拡張機能と同じくWashApiで登録する。
+  context.subscriptions.push(api.registerCommand(createMakeCommand()));
+  return api;
 }
 
 /** Washのパスを、それを含むマウントのURIへ変換する。最も長く一致するマウントを使う。 */

@@ -78,6 +78,11 @@ export async function run(): Promise<void> {
       try { register().dispose(); } catch { rejected = true; }
       if (!rejected) throw new Error("A duplicate or invalid registration was accepted.");
     }
+    // 同梱のmakeが、依存関係に沿ってレシピを実行し、更新が不要なら再実行しないことを確認する。
+    await runInTerminal(
+      "mkdir -p /tmp/make-test && cd /tmp/make-test && printf 'out.txt: in.txt\\n\\tcp in.txt out.txt\\n' > Makefile && echo data > in.txt && make >/dev/null && make | grep -q 'is up to date' && cat out.txt",
+      "data\r\n",
+    );
     await runInTerminal("hello++", "hello plus ");
     await runInTerminal("printf input | wash-invoke", "hello world input");
     await runInTerminal("unalias wash-invoke && ! type wash-invoke >/dev/null 2>&1 && echo alias-removed", "alias-removed\r\n");

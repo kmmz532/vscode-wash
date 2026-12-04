@@ -27,6 +27,9 @@
 
 - [ ] `git` をWashApiでコマンドを登録する別の拡張機能 `wash-git` として試す。リポジトリは1つとし、コマンドの実装は `vscode` に依存しないディレクトリに置き、拡張機能は登録のみを行う。対象は `git` を導入していないデスクトップ版VS Codeと、vscode.devでローカルフォルダーを開いた場合とする。vscode.devでGitHubのリポジトリを開いた場合はGitHub Repositories拡張で操作できるため、対象外とする。まずは `isomorphic-git` とファイルシステムの接続を確認し、`init`/`status`/`add`/`commit`/`log`/`diff` に対応する。`clone`/`push`/`pull` はCORSプロキシと認証の扱いを決めてから判断する。配布にはExtension Packを利用し、`vscode-wash` と同時に導入できるようにする。
 - [ ] `make` を `vscode-wash` に同梱する。実装は本体と別のディレクトリに置き、公開しているWashApiのみを利用する。内部モジュールのimportはESLintの `no-restricted-imports` で禁止し、必要な機能が不足する場合はWashApiに追加する。既存実装を候補に、Makefileの依存関係と更新判定、レシピからWashのコマンドを呼ぶ方法を確認する。Like-Cの複数ソースビルド対応後に、C/C++のサンプルで動作を試す。
+  - [x] `src/make/` に実装し、WashApiの `registerCommand` で登録する。変数（`=`、`:=`、`?=`、`+=`、コマンドライン指定）、置換参照、主な文字列関数、明示ルール、パターンルール、`.PHONY`、更新時刻による判定、`@`・`-` 接頭辞、`-f`・`-C`・`-n`・`-B`・`-s`・`-k` に対応した。C/C++の組み込みルールは `$(CC)`（既定は `cc`）と `$(CXX)`（既定は `g++`）を使用する。
+  - [ ] `wildcard`、`shell`、`foreach` などファイルやシェルを参照する関数と、`include`、条件分岐（`ifeq` など）に対応する。現在は未対応の関数をエラーにする。
+  - [ ] 内部モジュールのimportをESLintで禁止する。依存の追加が必要なため、リポジトリ構成の移行後に行う。
 
 - [x] `registerCommand` が同名のコマンドを上書きし、`registerAlias` が無視する動作の違いを、どちらかに統一する。
 - [x] 外部の拡張機能が互換性を判断できるように、`WashApi` に `version` を追加する。
