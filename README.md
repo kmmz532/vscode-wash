@@ -4,6 +4,12 @@
 
 A Unix-like terminal for VSCode for Web, powered by [Wash](https://github.com/kmmz532/wash). Run common shell commands and work with workspace files in your browser.
 
+- https://marketplace.visualstudio.com/items?itemName=kmmz1127.vscode-wash
+- https://open-vsx.org/extension/kmmz1127/vscode-wash
+
+<img width="802" height="385" alt="image" src="https://github.com/user-attachments/assets/61e1453d-6003-4e20-8713-ae253983ca0f" />
+
+
 ## Getting started
 
 The extension ID is `kmmz1127.vscode-wash`. To try a local build, follow the [development instructions](#development).
