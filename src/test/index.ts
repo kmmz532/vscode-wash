@@ -118,6 +118,8 @@ export async function run(): Promise<void> {
   // 貼り付けた複数行は順に実行し、履歴は新しいターミナルへ引き継ぐ。
   await runInTerminal("echo paste-1\recho paste-2", "paste-2\r\n");
   await runInTerminal("\x1b[A", "paste-2\r\n");
+  // Tabキーでコマンド名を補完し、続けて入力した文字はその後に処理する。
+  await runInTerminal("ech\ttab-complete", "tab-complete\r\n");
   testLineEditor();
   console.log("WASH_WEB_OK");
 }

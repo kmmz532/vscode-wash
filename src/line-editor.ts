@@ -41,7 +41,7 @@ export function splitKeys(data: string): string[] {
   return keys;
 }
 
-export type EditResult = "edited" | "submit" | "eof" | "interrupt" | "clear" | "ignored";
+export type EditResult = "edited" | "submit" | "eof" | "interrupt" | "clear" | "complete" | "ignored";
 
 /** プロンプト付きの1行入力。文字はコードポイント単位で扱い、表示は端末の折り返しを考慮して書き直す。 */
 export class LineEditor {
@@ -59,6 +59,19 @@ export class LineEditor {
 
   get text(): string {
     return this.chars.join("");
+  }
+
+  /** カーソルより前の入力。補完に使う。 */
+  get beforeCursor(): string {
+    return this.chars.slice(0, this.cursor).join("");
+  }
+
+  /** カーソルより前の入力のうち、start（UTF-16の位置）からカーソルまでを text に置き換える。 */
+  replaceBeforeCursor(start: number, text: string): void {
+    const kept = Array.from(this.beforeCursor.slice(0, start));
+    const inserted = Array.from(text);
+    this.chars.splice(0, this.cursor, ...kept, ...inserted);
+    this.cursor = kept.length + inserted.length;
   }
 
   /** 入力を空にして、表示上の位置を新しい行の先頭として扱う。 */
@@ -87,6 +100,8 @@ export class LineEditor {
         return this.deleteRange(this.cursor, this.cursor + 1);
       case "\x0c":
         return "clear";
+      case "\t":
+        return "complete";
       case "\x7f":
       case "\b":
         return this.deleteRange(this.cursor - 1, this.cursor);

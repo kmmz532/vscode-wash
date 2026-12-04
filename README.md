@@ -12,7 +12,7 @@ The extension ID is `kmmz1127.vscode-wash`. To try a local build, follow the [de
 2. Run **Wash: Open Terminal** from the Command Palette, or select the **Wash** terminal profile.
 3. Run `pwd` to see the current directory. Try `ls`, `cat`, or `grep --help` for common file and text operations.
 
-Use ↑ and ↓ for command history. Home, End, Delete, Ctrl+A, Ctrl+E, Ctrl+U, Ctrl+K, Ctrl+W, and Ctrl+L edit the command line. Pasted lines run in order. Ctrl+D on an empty line closes the terminal. Ctrl+C interrupts supported commands. Commands that support interactive input also accept Ctrl+D to signal end of input.
+Use ↑ and ↓ for command history. Home, End, Delete, Ctrl+A, Ctrl+E, Ctrl+U, Ctrl+K, Ctrl+W, and Ctrl+L edit the command line. Tab completes command names and paths. Pasted lines run in order. `exit` closes the terminal, including in a line such as `make; exit`. Ctrl+D on an empty line also closes it. Ctrl+C interrupts supported commands. Commands that support interactive input also accept Ctrl+D to signal end of input.
 
 ## Workspace and storage
 

@@ -17,6 +17,7 @@ export class WashPty implements vscode.Pseudoterminal {
   private pendingInput = "";
   private running?: AbortController;
   private terminalInput?: TerminalInput;
+  private completing = false;
 
   constructor(
     private readonly createShell: () => Promise<WashShell>,
@@ -66,7 +67,7 @@ export class WashPty implements vscode.Pseudoterminal {
 
   /** 溜まった入力を処理する。行が確定したら実行し、残りは実行後に処理する。 */
   private drain(): void {
-    if (this.running || !this.shell) return;
+    if (this.running || this.completing || !this.shell) return;
     const keys = splitKeys(this.pendingInput);
     this.pendingInput = "";
     let edited = false;
@@ -79,9 +80,9 @@ export class WashPty implements vscode.Pseudoterminal {
       if (result === "ignored") continue;
       if (edited) this.editor.render(this.promptText());
       edited = false;
-      if (result === "submit") {
-        this.pendingInput = keys.slice(index + 1).join("");
-        void this.submit();
+      if (result === "submit" || result === "complete") {
+        this.pendingInput = keys.slice(index + 1).join("") + this.pendingInput;
+        void (result === "submit" ? this.submit() : this.complete());
         return;
       }
       if (result === "interrupt") {
@@ -109,11 +110,6 @@ export class WashPty implements vscode.Pseudoterminal {
         this.entries.push(line);
         void this.history.append(line);
       }
-      const exit = /^\s*exit(?:\s+(\d+))?\s*$/.exec(line);
-      if (exit) {
-        this.closeEmitter.fire(Number(exit[1] ?? 0));
-        return;
-      }
       this.running = new AbortController();
       let output = "";
       const write = (text: string) => {
@@ -126,6 +122,10 @@ export class WashPty implements vscode.Pseudoterminal {
         const result = await this.shell!.exec(line, this.running.signal, input);
         write(result.stdout);
         write(result.stderr);
+        if (result.exited) {
+          this.closeEmitter.fire(result.exitCode);
+          return;
+        }
       } catch (error) {
         write(`wash: ${String(error)}\n`);
       } finally {
@@ -137,6 +137,32 @@ export class WashPty implements vscode.Pseudoterminal {
       if (output && !output.endsWith("\n")) this.write("\r\n");
     }
     this.showPrompt();
+    this.drain();
+  }
+
+  /** Tabキーの補完。候補が1つなら確定し、複数なら共通部分まで補うか一覧を表示する。 */
+  private async complete(): Promise<void> {
+    this.completing = true;
+    try {
+      const text = this.editor.beforeCursor;
+      const { start, candidates } = await this.shell!.complete?.(text) ?? { start: 0, candidates: [] };
+      const word = text.slice(start);
+      const common = commonPrefix(candidates);
+      if (candidates.length === 0) {
+        this.write("\x07");
+      } else if (candidates.length === 1 || common.length > word.length) {
+        this.editor.replaceBeforeCursor(start, candidates.length === 1 ? candidates[0] : common);
+      } else {
+        this.editor.finish(this.promptText());
+        const names = candidates.map((candidate) => candidate.trimEnd().replace(/^.*\/(?=.)/, ""));
+        this.write(names.join("  ") + "\r\n");
+      }
+    } catch {
+      this.write("\x07");
+    } finally {
+      this.completing = false;
+    }
+    this.editor.render(this.promptText());
     this.drain();
   }
 
@@ -152,6 +178,15 @@ export class WashPty implements vscode.Pseudoterminal {
   private write(text: string): void {
     if (text) this.writeEmitter.fire(text);
   }
+}
+
+function commonPrefix(values: string[]): string {
+  if (values.length === 0) return "";
+  let prefix = values[0];
+  for (const value of values) {
+    while (!value.startsWith(prefix)) prefix = prefix.slice(0, -1);
+  }
+  return prefix;
 }
 
 function toTerminal(text: string): string {
