@@ -15,7 +15,7 @@ export class WorkspaceFileSystem implements WashFileSystem {
   private pending: Promise<unknown> = Promise.resolve();
 
   constructor(
-    private readonly root: vscode.Uri,
+    readonly root: vscode.Uri,
     readonly readOnly = false,
     private readonly modes?: ModeStorage,
   ) {}
@@ -122,7 +122,7 @@ export class WorkspaceFileSystem implements WashFileSystem {
  */
 export function workspaceMounts(
   folders: readonly vscode.WorkspaceFolder[] = vscode.workspace.workspaceFolders ?? [],
-): Record<string, WashFileSystem> {
+): Record<string, WorkspaceFileSystem> {
   const mode = vscode.workspace.getConfiguration("wash").get<string>("workspaceMount", "readWrite");
   if (mode === "disabled") return {};
   const readOnly = mode === "readOnly";

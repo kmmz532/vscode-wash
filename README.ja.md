@@ -38,10 +38,12 @@ VS Codeの設定で `wash.workspaceMount` を変更できます。変更は新�
 
 ## 他の拡張機能からコマンドを追加する
 
-`kmmz1127.vscode-wash` を有効化し、`registerCommand` を呼び出します。登録したコマンドは、その後に開くWashターミナルで使えます。
+`kmmz1127.vscode-wash` を有効化し、`registerCommand` を呼び出します。登録したコマンドと別名は、開いているターミナルを含め、次の入力行から使えます。型の定義は、`vscode` 以外に依存しない [src/api.ts](src/api.ts) にあります。
 
 - コマンド名と別名に使える文字は英数字、`_`、`+`、`-` です。同じ名前が登録済みの場合、`registerCommand` と `registerAlias` はエラーを投げます。
 - コマンドは実行コンテキストの `fs` でWashのパス空間のファイルを操作し、`exec` で同じシェルに1行を実行させられます。
+- `ctx.toUri(path)` で、Washのパスを `vscode.Uri` に変換できます。診断の表示などに使用します。`/tmp` などメモリ上のパスでは `undefined` を返します。
+- コマンドに `description` を設定すると、補完候補の一覧に表示されます。`complete(args, ctx)` を設定すると、入力中の単語の補完候補を返せます。
 - `api.version` でAPIの版を確認できます。現在の版は `1` です。版の方針は [docs/api.md](docs/api.md) を参照してください。
 
 ```ts

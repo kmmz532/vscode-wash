@@ -48,7 +48,8 @@
 ## WashApiの整備（[設計](docs/api.md)）
 
 - [x] WashApiの設計を [docs/api.md](docs/api.md) にまとめ、初回リリースの版を1とする。
-- [ ] washへ移した行編集と入力処理を使用する。
-- [ ] `WashCommand` の `description` と `complete`、`WashCommandContext` の `toUri` を追加する。
-- [ ] 登録と解除を、開いているターミナルの次の入力行から反映する。
-- [ ] `WashApi` と関連する型を自己完結した `api.d.ts` として公開する。
+- [x] washへ移した行編集と入力処理を使用する。
+- [x] `WashCommand` の `description` と `complete`、`WashCommandContext` の `toUri` を追加する。
+- [x] 登録と解除を、開いているターミナルの次の入力行から反映する。
+- [x] `WashApi` と関連する型を、`vscode` だけに依存する `src/api.ts` として公開する。
+- [ ] リリース前に、Washの依存を一時的なコミット指定（`#641c967`）から `v0.0.1` タグへ戻す。タグの付け直しには強制pushが必要。

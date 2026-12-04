@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
-import type { WashShell, WashTerminal } from "wash";
+import type { WashShell } from "wash";
+import { LineEditor, splitKeys, TerminalLineInput } from "wash/terminal";
 import type { History } from "./history";
-import { charWidth, LineEditor, splitKeys } from "./line-editor";
 
 /** WashShellをVS Codeのターミナルへ接続する。行編集と履歴はここで扱う。 */
 export class WashPty implements vscode.Pseudoterminal {
@@ -16,11 +16,12 @@ export class WashPty implements vscode.Pseudoterminal {
   private readonly editor = new LineEditor((text) => this.write(text), () => this.entries);
   private pendingInput = "";
   private running?: AbortController;
-  private terminalInput?: TerminalInput;
+  private terminalInput?: TerminalLineInput;
+  private releaseShell?: () => void;
   private completing = false;
 
   constructor(
-    private readonly createShell: () => Promise<WashShell>,
+    private readonly createShell: () => Promise<{ shell: WashShell; dispose(): void }>,
     private readonly history: History,
   ) {}
 
@@ -28,7 +29,10 @@ export class WashPty implements vscode.Pseudoterminal {
     if (dimensions) this.editor.columns = dimensions.columns;
     this.write("Wash (Web Unix-like Shell)\r\n");
     try {
-      [this.shell, this.entries] = await Promise.all([this.createShell(), this.history.load()]);
+      const [created, entries] = await Promise.all([this.createShell(), this.history.load()]);
+      this.shell = created.shell;
+      this.releaseShell = created.dispose;
+      this.entries = entries;
     } catch (error) {
       this.failed = true;
       this.write(`wash: failed to start: ${String(error)}\r\nPress any key to close the terminal.\r\n`);
@@ -41,6 +45,13 @@ export class WashPty implements vscode.Pseudoterminal {
   close(): void {
     this.running?.abort();
     this.terminalInput?.end();
+    this.releaseShell?.();
+  }
+
+  /** ターミナルを閉じる。登録コマンドの反映対象からも外す。 */
+  private exit(code: number): void {
+    this.releaseShell?.();
+    this.closeEmitter.fire(code);
   }
 
   setDimensions(dimensions: vscode.TerminalDimensions): void {
@@ -49,7 +60,7 @@ export class WashPty implements vscode.Pseudoterminal {
 
   handleInput(data: string): void {
     if (this.failed) {
-      this.closeEmitter.fire(1);
+      this.exit(1);
       return;
     }
     if (this.running) {
@@ -91,7 +102,7 @@ export class WashPty implements vscode.Pseudoterminal {
         this.showPrompt();
       } else if (result === "eof") {
         this.write("\r\n");
-        this.closeEmitter.fire(0);
+        this.exit(0);
         return;
       } else if (result === "clear") {
         this.write("\x1b[2J\x1b[3J\x1b[H");
@@ -117,13 +128,13 @@ export class WashPty implements vscode.Pseudoterminal {
         this.write(toTerminal(text));
       };
       try {
-        const input = new TerminalInput(write);
+        const input = new TerminalLineInput(write, { holdTypeahead: true });
         this.terminalInput = input;
         const result = await this.shell!.exec(line, this.running.signal, input);
         write(result.stdout);
         write(result.stderr);
         if (result.exited) {
-          this.closeEmitter.fire(result.exitCode);
+          this.exit(result.exitCode);
           return;
         }
       } catch (error) {
@@ -145,7 +156,7 @@ export class WashPty implements vscode.Pseudoterminal {
     this.completing = true;
     try {
       const text = this.editor.beforeCursor;
-      const { start, candidates } = await this.shell!.complete?.(text) ?? { start: 0, candidates: [] };
+      const { start, candidates, descriptions } = await this.shell!.complete?.(text) ?? { start: 0, candidates: [] };
       const word = text.slice(start);
       const common = commonPrefix(candidates);
       if (candidates.length === 0) {
@@ -155,7 +166,13 @@ export class WashPty implements vscode.Pseudoterminal {
       } else {
         this.editor.finish(this.promptText());
         const names = candidates.map((candidate) => candidate.trimEnd().replace(/^.*\/(?=.)/, ""));
-        this.write(names.join("  ") + "\r\n");
+        if (descriptions) {
+          // 説明のあるコマンドを含むときは、1行に1つずつ説明と並べて表示する。
+          const width = Math.max(...names.map((name) => name.length));
+          this.write(names.map((name) => descriptions[name] ? `${name.padEnd(width)}  ${descriptions[name]}` : name).join("\r\n") + "\r\n");
+        } else {
+          this.write(names.join("  ") + "\r\n");
+        }
       }
     } catch {
       this.write("\x07");
@@ -191,85 +208,4 @@ function commonPrefix(values: string[]): string {
 
 function toTerminal(text: string): string {
   return text.replace(/\r?\n/g, "\r\n");
-}
-
-// This is the structural contract passed to WashShell.exec for direct commands.
-class TerminalInput implements WashTerminal {
-  private chars: string[] = [];
-  private eof = false;
-  private readonly queued: string[] = [];
-  private waiting?: (line: string | null) => void;
-  /** プログラムが端末を読む前に届いた入力。読まれなければシェルへ戻す。 */
-  private typeahead: string | undefined = "";
-
-  constructor(readonly write: (text: string) => void) {}
-
-  readLine(): Promise<string | null> {
-    if (this.typeahead !== undefined) {
-      const typed = this.typeahead;
-      this.typeahead = undefined;
-      this.accept(typed);
-    }
-    const next = this.queued.shift();
-    if (next !== undefined) return Promise.resolve(next);
-    if (this.eof) return Promise.resolve(null);
-    return new Promise((resolve) => { this.waiting = resolve; });
-  }
-
-  accept(data: string): void {
-    if (this.typeahead !== undefined) {
-      this.typeahead += data;
-      return;
-    }
-    for (const key of splitKeys(data)) {
-      if (this.eof) return;
-      if (key === "\r" || key === "\n") {
-        const submitted = this.chars.join("") + "\n";
-        this.chars = [];
-        this.write("\n");
-        this.submit(submitted);
-      } else if (key === "\x04") {
-        if (this.chars.length === 0) {
-          this.end();
-          return;
-        }
-        const submitted = this.chars.join("");
-        this.chars = [];
-        this.submit(submitted);
-      } else if (key === "\x7f" || key === "\b") {
-        const removed = this.chars.pop();
-        if (removed) this.erase(charWidth(removed));
-      } else if (key === "\x15") {
-        this.erase(this.chars.reduce((width, char) => width + charWidth(char), 0));
-        this.chars = [];
-      } else if (!key.startsWith("\x1b") && key >= " ") {
-        this.chars.push(key);
-        this.write(key);
-      }
-    }
-  }
-
-  /** 入力を終える。プログラムが一度も読まなかった入力を返す。 */
-  end(): string {
-    this.eof = true;
-    this.waiting?.(null);
-    this.waiting = undefined;
-    const unread = this.typeahead ?? "";
-    this.typeahead = undefined;
-    return unread;
-  }
-
-  private erase(width: number): void {
-    if (width > 0) this.write("\b".repeat(width) + " ".repeat(width) + "\b".repeat(width));
-  }
-
-  private submit(line: string): void {
-    if (this.waiting) {
-      const resolve = this.waiting;
-      this.waiting = undefined;
-      resolve(line);
-    } else {
-      this.queued.push(line);
-    }
-  }
 }

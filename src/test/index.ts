@@ -1,7 +1,7 @@
 import * as vscode from "vscode";
 import { createJustBashShell } from "wash";
-import type { WashApi } from "../extension";
-import { LineEditor, splitKeys } from "../line-editor";
+import type { WashApi } from "../api";
+import { LineEditor, splitKeys } from "wash/terminal";
 import { workspaceMounts } from "../workspace-fs";
 
 // VS Code for Webの拡張機能ホスト上で、Washのシェルとワークスペースのマウントが動くことを確認する。
@@ -133,8 +133,83 @@ export async function run(): Promise<void> {
   await runInTerminal("\x1b[A", "paste-2\r\n");
   // Tabキーでコマンド名を補完し、続けて入力した文字はその後に処理する。
   await runInTerminal("ech\ttab-complete", "tab-complete\r\n");
+  await testOpenTerminalRegistration(api);
   testLineEditor();
   console.log("WASH_WEB_OK");
+}
+
+/** 開いているターミナルに、登録・解除、toUri、補完の委譲が反映されることを確認する。 */
+async function testOpenTerminalRegistration(api: WashApi): Promise<void> {
+  const session = await openWashTerminal();
+  const root = vscode.workspace.workspaceFolders![0].uri;
+  try {
+    const registration = api.registerCommand({
+      name: "late-cmd",
+      description: "Registered after the terminal opened",
+      async complete(args) {
+        return ["alpha", "beta"].filter((item) => item.startsWith(args.at(-1) ?? ""));
+      },
+      async run(args, ctx) {
+        const uri = ctx.toUri("x.txt")?.toString() === vscode.Uri.joinPath(root, "x.txt").toString();
+        return { stdout: `late:${args.join(",")}:${uri}:${ctx.toUri("/tmp/x") === undefined}\n`, stderr: "", exitCode: 0 };
+      },
+    });
+    await session.run("late-cmd one", "late:one:true:true\r\n");
+    await session.run("late-cmd al\t", "late:alpha:true:true\r\n");
+    registration.dispose();
+    await session.run("late-cmd", "late-cmd: command not found");
+  } finally {
+    session.dispose();
+  }
+}
+
+const emptyPrompt = /\$ (?:\r\x1b\[\d+C)?$/;
+
+/** Washのターミナルを開いたまま、1行ずつ入力して出力を待つ。 */
+async function openWashTerminal(): Promise<{ run(input: string, expected: string): Promise<void>; dispose(): void }> {
+  let terminal: vscode.Terminal | undefined;
+  let output = "";
+  let listener: vscode.Disposable | undefined;
+  let waiting: { text: string; resolve(): void } | undefined;
+  const check = () => {
+    if (waiting && output.includes(waiting.text)) {
+      const { resolve } = waiting;
+      waiting = undefined;
+      resolve();
+    }
+  };
+  const wait = (text: string, label: string) => new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timed out waiting for ${JSON.stringify(label)}: ${JSON.stringify(output)}`)), 5000);
+    waiting = { text, resolve: () => { clearTimeout(timer); resolve(); } };
+    check();
+  });
+  let pty: vscode.Pseudoterminal | undefined;
+  const prompt = new Promise<void>((resolve) => {
+    const opened = vscode.window.onDidOpenTerminal((candidate) => {
+      if (candidate.name !== "Wash") return;
+      opened.dispose();
+      terminal = candidate;
+      pty = (candidate.creationOptions as vscode.ExtensionTerminalOptions).pty;
+      listener = pty.onDidWrite((data) => {
+        output += data;
+        if (emptyPrompt.test(data)) resolve();
+        check();
+      });
+    });
+  });
+  await Promise.all([prompt, vscode.commands.executeCommand("wash.openTerminal")]);
+  return {
+    async run(input, expected) {
+      output = "";
+      pty!.handleInput!(input);
+      pty!.handleInput!("\r");
+      await wait(expected, input);
+    },
+    dispose() {
+      listener?.dispose();
+      terminal?.dispose();
+    },
+  };
 }
 
 function testLineEditor(): void {

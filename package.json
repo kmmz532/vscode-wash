@@ -84,7 +84,7 @@
     "release": "node scripts/publish.mjs"
   },
   "dependencies": {
-    "wash": "github:kmmz532/wash#v0.0.1"
+    "wash": "github:kmmz532/wash#641c967"
   },
   "devDependencies": {
     "@types/vscode": "^1.90.0",
