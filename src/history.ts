@@ -1,7 +1,8 @@
 import * as vscode from "vscode";
-import type { WashFileSystem } from "wash";
+import { WashFsError, type WashFileSystem } from "wash";
 
 export interface History {
+  readonly limit: number;
   load(): Promise<string[]>;
   append(line: string): Promise<void>;
 }
@@ -15,7 +16,11 @@ const PATH = "/user/.wash_history";
 export class CommandHistory implements History {
   private pending: Promise<unknown> = Promise.resolve();
 
-  constructor(private readonly home: () => Promise<WashFileSystem>) {}
+  constructor(private readonly home: () => Promise<Pick<WashFileSystem, "readFile" | "writeFile">>) {}
+
+  get limit(): number {
+    return Math.max(0, Math.floor(config().get<number>("history.size", 1000)));
+  }
 
   async load(): Promise<string[]> {
     if (!this.persistent()) return [];
@@ -39,15 +44,16 @@ export class CommandHistory implements History {
   }
 
   private trim(lines: string[]): string[] {
-    const size = Math.max(0, Math.floor(config().get<number>("history.size", 1000)));
+    const size = this.limit;
     return size === 0 ? [] : lines.slice(-size);
   }
 
-  private async read(home: WashFileSystem): Promise<string[]> {
+  private async read(home: Pick<WashFileSystem, "readFile">): Promise<string[]> {
     try {
       return new TextDecoder().decode(await home.readFile(PATH)).split("\n").filter((line) => line !== "");
-    } catch {
-      return [];
+    } catch (error) {
+      if (error instanceof WashFsError && error.code === "ENOENT") return [];
+      throw error;
     }
   }
 }

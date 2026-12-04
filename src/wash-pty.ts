@@ -29,17 +29,20 @@ export class WashPty implements vscode.Pseudoterminal {
   private dimensions?: vscode.TerminalDimensions;
 
   async open(dimensions: vscode.TerminalDimensions | undefined): Promise<void> {
+    if (this.closed) return;
     if (dimensions) this.setDimensions(dimensions);
     this.write("Wash (Web Unix-like Shell)\r\n");
     try {
-      const [created, entries] = await Promise.all([this.createShell(), this.history.load()]);
+      const history = this.history.load().catch(() => []);
+      const created = await this.createShell();
       if (this.closed) {
         created.dispose();
         return;
       }
-      this.shell = created.shell;
       this.releaseShell = created.dispose;
-      this.entries = entries;
+      this.entries = await history;
+      if (this.closed) return;
+      this.shell = created.shell;
     } catch (error) {
       if (this.closed) return;
       this.failed = true;
@@ -51,22 +54,25 @@ export class WashPty implements vscode.Pseudoterminal {
   }
 
   close(): void {
+    if (this.closed) return;
     this.closed = true;
     this.pendingInput = "";
     this.running?.abort();
     this.terminalInput?.end();
     this.releaseShell?.();
+    this.releaseShell = undefined;
+    this.shell = undefined;
   }
 
   invalidateWorkspace(): void {
     if (this.closed) return;
     this.close();
-    this.write("\r\nWash: Workspace folders changed. Open a new Wash terminal to continue.\r\n");
+    this.writeEmitter.fire("\r\nWash: Workspace folders changed. Open a new Wash terminal to continue.\r\n");
   }
 
   /** ターミナルを閉じる。登録コマンドの反映対象からも外す。 */
   private exit(code: number): void {
-    this.releaseShell?.();
+    this.close();
     this.closeEmitter.fire(code);
   }
 
@@ -141,7 +147,8 @@ export class WashPty implements vscode.Pseudoterminal {
     if (line.trim() !== "") {
       if (!line.startsWith(" ") && this.entries.at(-1) !== line) {
         this.entries.push(line);
-        void this.history.append(line);
+        this.entries.splice(0, Math.max(0, this.entries.length - this.history.limit));
+        void this.history.append(line).catch(() => {});
       }
       this.running = new AbortController();
       let output = "";
@@ -166,7 +173,8 @@ export class WashPty implements vscode.Pseudoterminal {
       } catch (error) {
         write(`wash: ${String(error)}\n`);
       } finally {
-        this.pendingInput += this.terminalInput?.end() ?? "";
+        const typeahead = this.terminalInput?.end() ?? "";
+        if (!this.closed) this.pendingInput += typeahead;
         this.terminalInput = undefined;
         this.running = undefined;
       }
@@ -221,7 +229,7 @@ export class WashPty implements vscode.Pseudoterminal {
   }
 
   private write(text: string): void {
-    if (text) this.writeEmitter.fire(text);
+    if (text && !this.closed) this.writeEmitter.fire(text);
   }
 }
 

@@ -1,9 +1,10 @@
 import * as vscode from "vscode";
-import { createJustBashShell } from "wash";
+import { createJustBashShell, WashFsError } from "wash";
 import type { WashApi } from "../api";
 import { LineEditor, splitKeys } from "wash/terminal";
-import { displayPath } from "../wash-pty";
+import { displayPath, WashPty } from "../wash-pty";
 import { workspaceMounts } from "../workspace-fs";
+import { CommandHistory } from "../history";
 
 // VS Code for Webの拡張機能ホスト上で、Washのシェルとワークスペースのマウントが動くことを確認する。
 export async function run(): Promise<void> {
@@ -148,8 +149,86 @@ export async function run(): Promise<void> {
   // Tabキーでコマンド名を補完し、続けて入力した文字はその後に処理する。
   await runInTerminal("ech\ttab-complete", "tab-complete\r\n");
   await testOpenTerminalRegistration(api);
+  await testHistory();
+  await testTerminalInvalidation();
   testLineEditor();
   console.log("WASH_WEB_OK");
+}
+
+async function testHistory(): Promise<void> {
+  const session = await openWashTerminal();
+  const config = vscode.workspace.getConfiguration("wash");
+  const oldSize = config.inspect<number>("history.size")?.globalValue;
+  try {
+    await config.update("history.size", 1, vscode.ConfigurationTarget.Global);
+    await session.run("echo history-first", "history-first\r\n");
+    await session.run("echo history-last", "history-last\r\n");
+    await session.run("\x1b[A\x1b[A", "history-last\r\n");
+  } finally {
+    session.dispose();
+    await config.update("history.size", oldSize, vscode.ConfigurationTarget.Global);
+  }
+
+  let contents = "previous\n";
+  let readFails = true;
+  const history = new CommandHistory(async () => ({
+    async readFile() {
+      if (readFails) throw new WashFsError("EIO", "Temporary history read error");
+      return new TextEncoder().encode(contents);
+    },
+    async writeFile(_path, bytes) { contents = new TextDecoder().decode(bytes); },
+  }));
+  await history.append("discarded").catch(() => {});
+  if (contents !== "previous\n") throw new Error("History was overwritten after a read error.");
+  readFails = false;
+  await history.append("new");
+  if ((await history.load()).join(",") !== "previous,new") throw new Error("History append did not recover.");
+}
+
+async function testTerminalInvalidation(): Promise<void> {
+  let disposed = 0;
+  let signal: AbortSignal | undefined;
+  let finish!: () => void;
+  const completed = new Promise<void>((resolve) => { finish = resolve; });
+  const pty = new WashPty(async () => ({
+    shell: {
+      cwd: "/workspace",
+      async exec(_line, abortSignal) {
+        if (signal) throw new Error("A command ran in the invalidated terminal.");
+        signal = abortSignal;
+        await completed;
+        return { stdout: "late output", stderr: "", exitCode: 0, exited: true };
+      },
+    },
+    dispose() { disposed++; },
+  }), {
+    limit: 1000,
+    async load() { throw new Error("History unavailable"); },
+    async append() { throw new Error("History is read-only"); },
+  });
+  let output = "";
+  let terminalClosed = false;
+  const outputListener = pty.onDidWrite((text) => { output += text; });
+  const closeListener = pty.onDidClose(() => { terminalClosed = true; });
+  try {
+    await pty.open(undefined);
+    pty.handleInput("first\rsecond\r");
+    if (!signal) throw new Error("The terminal did not start with unavailable history.");
+    pty.invalidateWorkspace();
+    const notice = output;
+    if (!signal.aborted || !notice.includes("Workspace folders changed")) {
+      throw new Error("Invalidating the terminal did not interrupt and notify.");
+    }
+    finish();
+    await completed;
+    await Promise.resolve();
+    if (terminalClosed || output !== notice) throw new Error("A stale command changed the terminal after invalidation.");
+  } finally {
+    pty.close();
+    outputListener.dispose();
+    closeListener.dispose();
+  }
+  if (disposed !== 1) throw new Error(`The terminal released its shell ${disposed} times.`);
 }
 
 /** 開いているターミナルに、登録・解除、toUri、補完の委譲が反映されることを確認する。 */
