@@ -12,3 +12,5 @@ dist/*.map
 dist/test.js
 dist/*-test.js
 dist/*.vsix
+.gitignore
+scripts/**

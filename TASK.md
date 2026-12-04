@@ -13,7 +13,8 @@
 - [x] `npm ci`、型チェック、ビルド、`npm run test:web` を実行するCIワークフローを追加する。
 - [ ] GitHub Actionsの新規チェックアウトでCIが通ることを確認する。
 - [x] `kmmz1127.vscode-wash` 0.0.1のVSIXを作成し、拡張本体、MITライセンス、`THIRD_PARTY_NOTICES` が同梱されることを確認した。展開した配布物でChromiumのWebテストが通ることも確認した。
-- [ ] 初回版の配布先を決め、公開する成果物とバージョンを確定する。Like-Cが `extensionDependencies` で本拡張を参照するため、Like-Cより先に公開する。
+- [x] 配布先をVS Code Marketplace、Open VSX、GitHub Releasesの3か所とし、`npm run release`（`scripts/publish.mjs`）で同じVSIXを公開する。
+- [ ] 初回版のバージョンを確定して公開する。Like-Cが `extensionDependencies` で本拡張を参照するため、Like-Cより先に公開する。
 - [ ] クリーンなVS Code for the Web環境に配布物をインストールし、Washの起動、UTF-8ファイルの読み書き、設定と履歴、外部拡張からのコマンド登録を確認する。
 - [x] READMEを英語・日本語で整備し、起動、マウント、永続化、対話入力、拡張API、ライセンスを記載する。
 - [ ] 配布先の確定後、READMEに公開インストール先を掲載する。
@@ -24,7 +25,7 @@
 
 ## 追加コマンド
 
-- [ ] `vscode-wash` に `git` を同梱する案を試す。まずは既存のコマンド登録の仕組みで、`.git` を読めるワークスペースに対して `git status` を実行する。`isomorphic-git` とファイルシステムの接続を確認し、コミットやリモート操作の対応範囲はその結果を踏まえて決める。
+- [ ] `vscode-wash` に `git` を同梱する案を試す。初回リリースには含めない。まずは既存のコマンド登録の仕組みで、`.git` を読めるワークスペースに対して `git status` を実行する。`isomorphic-git` とファイルシステムの接続を確認し、コミットやリモート操作の対応範囲はその結果を踏まえて決める。
 - [ ] `vscode-wash` に `make` を同梱する方式を検討する。既存実装を候補に、Makefileの依存関係と更新判定、レシピからWashのコマンドを呼ぶ方法を確認する。Like-Cの複数ソースビルド対応後に、C/C++のサンプルで動作を試す。
 
 ## 実装・確認済み
