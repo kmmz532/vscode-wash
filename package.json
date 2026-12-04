@@ -58,10 +58,11 @@
     "typecheck": "tsc --noEmit",
     "web": "npm run build && vscode-test-web --extensionDevelopmentPath=. .",
     "test:web": "npm run build && npm run build:test && node -e \"require('fs').mkdirSync('.vscode-test-web/workspace',{recursive:true})\" && vscode-test-web --port=3010 --headless --browserType=chromium --extensionDevelopmentPath=. --extensionTestsPath=dist/test.js .vscode-test-web/workspace",
-    "vscode:prepublish": "npm run build"
+    "vscode:prepublish": "npm run build",
+    "test:restart": "esbuild --bundle --format=cjs --platform=browser --external:vscode --conditions=browser --alias:node:zlib=./src/shims/zlib.ts src/test/restart.ts --outfile=dist/restart-test.js && vscode-test-web --port=3012 --headless --browserType=chromium --extensionDevelopmentPath=. --extensionTestsPath=dist/restart-test.js"
   },
   "dependencies": {
-    "wash": "github:kmmz532/wash#1370906"
+    "wash": "github:kmmz532/wash#778722a29ceb139beda3a8eed3abc2ba4c7e1385"
   },
   "devDependencies": {
     "@types/vscode": "^1.90.0",

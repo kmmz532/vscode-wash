@@ -7,10 +7,12 @@ import { WorkspaceFileSystem, workspaceMounts } from "./workspace-fs";
 export interface WashApi {
   /** 以降に開くWashのターミナルで利用できるコマンドを追加する。 */
   registerCommand(command: WashCommand): vscode.Disposable;
+  registerAlias(name: string, expansion: () => string | undefined): vscode.Disposable;
 }
 
 export function activate(context: vscode.ExtensionContext): WashApi {
   const commands = new Map<string, WashCommand>();
+  const aliases = new Map<string, () => string | undefined>();
   const ptys = new WeakSet<vscode.Pseudoterminal>();
 
   let persistent: Promise<Record<string, WorkspaceFileSystem>> | undefined;
@@ -31,9 +33,15 @@ export function activate(context: vscode.ExtensionContext): WashApi {
       throw error;
     });
     const mounts = { ...workspace, ...await persistent };
+    const defaults: Record<string, string> = Object.create(null);
+    for (const [name, expand] of aliases) {
+      const expansion = expand();
+      if (expansion) defaults[name] = expansion;
+    }
     return createJustBashShell({
       mounts,
       commands: [...commands.values()],
+      aliases: defaults,
       cwd: Object.keys(workspace).length > 0 ? "/workspace" : undefined,
     });
   };
@@ -56,6 +64,14 @@ export function activate(context: vscode.ExtensionContext): WashApi {
   );
 
   return {
+    registerAlias(name, expansion) {
+      if (!/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(name)) throw new Error(`Invalid alias name: ${name}`);
+      if (aliases.has(name)) return new vscode.Disposable(() => {});
+      aliases.set(name, expansion);
+      return new vscode.Disposable(() => {
+        if (aliases.get(name) === expansion) aliases.delete(name);
+      });
+    },
     registerCommand(command) {
       commands.set(command.name, command);
       return new vscode.Disposable(() => {

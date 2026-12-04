@@ -63,7 +63,13 @@ export async function run(): Promise<void> {
     name: "hello",
     run: async (args, ctx) => ({ stdout: `hello ${args[0]} ${ctx.stdin}`, stderr: "", exitCode: 0 }),
   });
+  const alias = api.registerAlias("wash-invoke", () => aliasEnabled ? "hello world" : undefined);
+  let aliasEnabled = true;
   try {
+    await runInTerminal("printf input | wash-invoke", "hello world input");
+    await runInTerminal("unalias wash-invoke && ! type wash-invoke >/dev/null 2>&1 && echo alias-removed", "alias-removed\r\n");
+    aliasEnabled = false;
+    await runInTerminal("! type wash-invoke >/dev/null 2>&1 && echo alias-disabled", "alias-disabled\r\n");
     await runInTerminal(
       "printf etc > /etc/wash-web-test && printf home > ~/wash-web-test && printf usr > /usr/bin/wash-web-test && echo stdin | hello world",
       "hello world stdin\r\n",
@@ -73,6 +79,7 @@ export async function run(): Promise<void> {
       "etchomeusr",
     );
   } finally {
+    alias.dispose();
     registration.dispose();
   }
   const configuration = vscode.workspace.getConfiguration("wash");
@@ -109,13 +116,13 @@ export async function run(): Promise<void> {
   console.log("WASH_WEB_OK");
 }
 
-async function runInTerminal(command: string, expected: string): Promise<void> {
+export async function runInTerminal(command: string, expected: string | string[]): Promise<string> {
   let terminal: vscode.Terminal | undefined;
   let output: vscode.Disposable | undefined;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let opened: vscode.Disposable | undefined;
   try {
-    const result = new Promise<void>((resolve, reject) => {
+    const result = new Promise<string>((resolve, reject) => {
       timeout = setTimeout(() => reject(new Error("Registered command did not produce terminal output.")), 5000);
       opened = vscode.window.onDidOpenTerminal((candidate) => {
         if (candidate.name !== "Wash") return;
@@ -125,7 +132,7 @@ async function runInTerminal(command: string, expected: string): Promise<void> {
         opened?.dispose();
         let submitted = false;
         output = pty.onDidWrite((data) => {
-          if (data === expected) resolve();
+          if ([expected].flat().includes(data)) resolve(data);
           if (!submitted && data.endsWith("$ ")) {
             submitted = true;
             pty.handleInput!(command);
@@ -134,7 +141,8 @@ async function runInTerminal(command: string, expected: string): Promise<void> {
         });
       });
     });
-    await Promise.all([result, vscode.commands.executeCommand("wash.openTerminal")]);
+    const [actual] = await Promise.all([result, vscode.commands.executeCommand("wash.openTerminal")]);
+    return actual;
   } finally {
     clearTimeout(timeout);
     opened?.dispose();
