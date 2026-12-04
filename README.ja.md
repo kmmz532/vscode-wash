@@ -40,6 +40,10 @@ VS Codeの設定で `wash.workspaceMount` を変更できます。変更は新�
 
 `kmmz1127.vscode-wash` を有効化し、`registerCommand` を呼び出します。登録したコマンドは、その後に開くWashターミナルで使えます。
 
+- コマンド名と別名に使える文字は英数字、`_`、`+`、`-` です。同じ名前が登録済みの場合、`registerCommand` と `registerAlias` はエラーを投げます。
+- コマンドは実行コンテキストの `fs` でWashのパス空間のファイルを操作し、`exec` で同じシェルに1行を実行させられます。
+- `api.version` でAPIの版を確認できます。現在の版は `2` です。
+
 ```ts
 const wash = vscode.extensions.getExtension("kmmz1127.vscode-wash");
 if (wash) {

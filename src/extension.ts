@@ -6,10 +6,17 @@ import { WorkspaceFileSystem, workspaceMounts } from "./workspace-fs";
 
 /** 他の拡張機能へ公開するAPI。vscode.extensions.getExtension("kmmz1127.vscode-wash").exports で取得する。 */
 export interface WashApi {
-  /** 以降に開くWashのターミナルで利用できるコマンドを追加する。 */
+  /** APIの版。互換性のない変更や機能の追加で増やす。 */
+  readonly version: number;
+  /** 以降に開くWashのターミナルで利用できるコマンドを追加する。同じ名前が登録済みの場合はエラーを投げる。 */
   registerCommand(command: WashCommand): vscode.Disposable;
+  /** 以降に開くWashのターミナルで既定の別名を追加する。同じ名前が登録済みの場合はエラーを投げる。 */
   registerAlias(name: string, expansion: () => string | undefined): vscode.Disposable;
 }
+
+/** 現在のWashApiの版。2: 重複登録をエラーにし、コマンドに fs と exec を渡す。 */
+export const WASH_API_VERSION = 2;
+const NAME = /^[a-zA-Z_][a-zA-Z0-9_+-]*$/;
 
 export function activate(context: vscode.ExtensionContext): WashApi {
   const commands = new Map<string, WashCommand>();
@@ -67,15 +74,18 @@ export function activate(context: vscode.ExtensionContext): WashApi {
   );
 
   return {
+    version: WASH_API_VERSION,
     registerAlias(name, expansion) {
-      if (!/^[a-zA-Z_][a-zA-Z0-9_+-]*$/.test(name)) throw new Error(`Invalid alias name: ${name}`);
-      if (aliases.has(name)) return new vscode.Disposable(() => {});
+      if (!NAME.test(name)) throw new Error(`Invalid alias name: ${name}`);
+      if (aliases.has(name)) throw new Error(`Alias is already registered: ${name}`);
       aliases.set(name, expansion);
       return new vscode.Disposable(() => {
         if (aliases.get(name) === expansion) aliases.delete(name);
       });
     },
     registerCommand(command) {
+      if (!NAME.test(command.name)) throw new Error(`Invalid command name: ${command.name}`);
+      if (commands.has(command.name)) throw new Error(`Command is already registered: ${command.name}`);
       commands.set(command.name, command);
       return new vscode.Disposable(() => {
         if (commands.get(command.name) === command) commands.delete(command.name);

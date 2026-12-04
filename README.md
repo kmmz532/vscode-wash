@@ -40,6 +40,10 @@ Set `wash.workspaceMount` in VS Code Settings. Changes apply to terminals opened
 
 Activate `kmmz1127.vscode-wash` and use its `registerCommand` API. Registered commands become available in newly opened Wash terminals.
 
+- Command and alias names may contain letters, digits, `_`, `+`, and `-`. `registerCommand` and `registerAlias` throw when the name is already registered.
+- A command can use `fs` in its context to access files in the Wash path space, and `exec` to run a line in the same shell.
+- `api.version` reports the API version. The current version is `2`.
+
 ```ts
 const wash = vscode.extensions.getExtension("kmmz1127.vscode-wash");
 if (wash) {
