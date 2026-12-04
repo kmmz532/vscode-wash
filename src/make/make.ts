@@ -1,6 +1,6 @@
 // make コマンド。WashApiの公開された型だけを利用する。
 import type { ExecResult, WashCommand, WashCommandContext } from "../api";
-import { expand, MakeError, matchPattern, parseMakefile, type Makefile, type Rule, type Variable } from "./makefile";
+import { expand, MakeError, matchPattern, parseMakefile, type MakeHost, type Makefile, type Rule, type Variable } from "./makefile";
 
 const USAGE = `Usage: make [options] [target] ...
 Options:
@@ -48,7 +48,9 @@ export function createMakeCommand(): WashCommand {
       if (current.startsWith("-")) return [];
       try {
         const text = new TextDecoder().decode(await ctx.fs.readFile(await findMakefile(ctx, undefined)));
-        const makefile = parseMakefile(text, new Map());
+        // 補完ではシェルを実行しない。
+        const host = { ...createHost(ctx, undefined, () => {}), shell: async () => "" };
+        const makefile = await parseMakefile(text, defaultVariables(ctx, []), host);
         const names = makefile.rules.filter((rule) => !rule.pattern).flatMap((rule) => rule.targets);
         return [...new Set([...names, ...makefile.phony])].filter((name) => name.startsWith(current));
       } catch {
@@ -105,6 +107,83 @@ async function findMakefile(ctx: WashCommandContext, directory: string | undefin
   throw new MakeError("make: *** No targets specified and no makefile found.  Stop.");
 }
 
+function defaultVariables(ctx: WashCommandContext, assignments: [string, string][]): Map<string, Variable> {
+  const variables = new Map<string, Variable>();
+  for (const [name, value] of Object.entries(DEFAULT_VARIABLES)) variables.set(name, { value, simple: true, origin: "default" });
+  for (const [name, value] of Object.entries(ctx.env)) variables.set(name, { value, simple: true, origin: "environment" });
+  for (const [name, value] of assignments) variables.set(name, { value, simple: true, origin: "command line" });
+  return variables;
+}
+
+/** Makefileからのファイルとシェルの参照を、WashApiの fs と exec で行う。 */
+function createHost(ctx: WashCommandContext, directory: string | undefined, log: (text: string) => void): MakeHost {
+  return {
+    wildcard: (pattern) => wildcard(ctx, directory, pattern),
+    async shell(command) {
+      const result = await ctx.exec(directory ? `cd ${quote(directory)} && { ${command}
+}` : command, { signal: ctx.signal });
+      if (result.stderr) log(result.stderr);
+      return result.stdout;
+    },
+    async readFile(path) {
+      try {
+        return new TextDecoder().decode(await ctx.fs.readFile(join(directory, path)));
+      } catch {
+        return undefined;
+      }
+    },
+    log,
+  };
+}
+
+/** シェルのglobと同じく、*、?、[...] をパスの区切りごとに照合する。 */
+async function wildcard(ctx: WashCommandContext, directory: string | undefined, pattern: string): Promise<string[]> {
+  if (!/[*?[]/.test(pattern)) return await exists(ctx, join(directory, pattern)) ? [pattern] : [];
+  const absolute = pattern.startsWith("/");
+  let matches = [absolute ? "/" : ""];
+  const parts = pattern.split("/").filter(Boolean);
+  for (const [index, part] of parts.entries()) {
+    const last = index === parts.length - 1;
+    const next: string[] = [];
+    for (const base of matches) {
+      const prefix = base === "" ? "" : base.endsWith("/") ? base : base + "/";
+      if (!/[*?[]/.test(part)) {
+        const path = prefix + part;
+        if (await exists(ctx, join(directory, path))) next.push(path);
+        continue;
+      }
+      const regex = globRegex(part);
+      try {
+        for (const [name, type] of await ctx.fs.readDirectory(join(directory, base || "."))) {
+          if ((last || type === "directory") && regex.test(name) && (part.startsWith(".") || !name.startsWith("."))) next.push(prefix + name);
+        }
+      } catch {
+        // 読めないディレクトリは一致なしとして扱う。
+      }
+    }
+    matches = next;
+  }
+  return matches.sort();
+}
+
+function globRegex(part: string): RegExp {
+  let source = "";
+  for (let index = 0; index < part.length; index++) {
+    const char = part[index];
+    if (char === "*") source += "[^/]*";
+    else if (char === "?") source += "[^/]";
+    else if (char === "[") {
+      const end = part.indexOf("]", index + 2);
+      if (end < 0) source += "\\[";
+      else {
+        source += "[" + part.slice(index + 1, end).replace(/^!/, "^").replace(/\\/g, "\\\\") + "]";
+        index = end;
+      }
+    } else source += char.replace(/[.+^${}()|\\]/g, "\\$&");
+  }
+  return new RegExp(`^${source}$`);
+}
+
 function quote(text: string): string {
   return `'${text.replace(/'/g, "'\\''")}'`;
 }
@@ -120,10 +199,7 @@ async function make(args: string[], ctx: WashCommandContext): Promise<ExecResult
     const options = parseOptions(args);
     if (typeof options === "string") return { stdout: options, stderr: "", exitCode: 0 };
 
-    const variables = new Map<string, Variable>();
-    for (const [name, value] of Object.entries(DEFAULT_VARIABLES)) variables.set(name, { value, simple: true });
-    for (const [name, value] of Object.entries(ctx.env)) variables.set(name, { value, simple: true });
-    for (const [name, value] of options.assignments) variables.set(name, { value, simple: true, override: true });
+    const variables = defaultVariables(ctx, options.assignments);
 
     const file = options.file ? join(options.directory, options.file) : await findMakefile(ctx, options.directory);
     let text: string;
@@ -132,7 +208,7 @@ async function make(args: string[], ctx: WashCommandContext): Promise<ExecResult
     } catch {
       throw new MakeError(`make: ${options.file ?? file}: No such file or directory\nmake: *** No rule to make target '${options.file ?? file}'.  Stop.`);
     }
-    const makefile = parseMakefile(text, variables, options.file ?? file.slice(file.lastIndexOf("/") + 1));
+    const makefile = await parseMakefile(text, variables, createHost(ctx, options.directory, out), options.file ?? file.slice(file.lastIndexOf("/") + 1));
     const targets = options.targets.length > 0 ? options.targets : makefile.defaultTarget ? [makefile.defaultTarget] : [];
     if (targets.length === 0) throw new MakeError("make: *** No targets.  Stop.");
 
@@ -282,7 +358,7 @@ class Builder {
       "?": (own === undefined ? prerequisites : newer).join(" "),
       "*": stem,
     };
-    for (const line of recipe) await this.runLine(target, expand(line, this.makefile.variables, automatic));
+    for (const line of recipe) await this.runLine(target, await expand(line, this.makefile, automatic));
     const after = await this.mtime(target);
     return { mtime: phony || after === undefined ? Infinity : after, recipeRan: true };
   }
