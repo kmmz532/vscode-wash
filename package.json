@@ -99,7 +99,8 @@
     "vscode:prepublish": "npm run build",
     "test:restart": "esbuild --alias:wash=./wash/src --bundle --format=cjs --platform=browser --external:vscode --conditions=browser --alias:node:zlib=./src/shims/zlib.ts src/test/restart.ts --outfile=dist/restart-test.js && vscode-test-web --port=3012 --headless --browserType=chromium --extensionDevelopmentPath=. --extensionTestsPath=dist/restart-test.js",
     "release": "node scripts/publish.mjs",
-    "prepare": "node scripts/setup.mjs"
+    "prepare": "node scripts/setup.mjs",
+    "check": "npm run typecheck && npm run test:web && npm run test:restart"
   },
   "devDependencies": {
     "@types/vscode": "^1.90.0",
