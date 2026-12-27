@@ -54,7 +54,7 @@ VS Codeの設定で `wash.workspaceMount` を変更できます。変更は新�
 | `readOnly` | 読み取りのみできる。 |
 | `disabled` | ワークスペースをマウントしない。 |
 
-`wash.history.persistence` でコマンド履歴の保存方法を変更できます。既定の `persistent` では、bashの `~/.bash_history` と同様に履歴を `~/.wash_history` に保存し、新しいターミナルで復元します。`session` では、ターミナルを開いている間だけ履歴を保持します。保存する件数は `wash.history.size` で指定します（既定は1000件）。空白で始まるコマンドと、直前と同じコマンドは履歴に追加しません。
+`wash.history.persistence` でコマンド履歴の保存方法を変更できます。既定の `persistent` では、bashの `~/.bash_history` と同様に履歴を `~/.wash_history` に保存し、新しいターミナルで復元します。`session` では、ターミナルを開いている間だけ履歴を保持します。保存する件数は `wash.history.size` で指定します（既定は1000件）。空白で始まるコマンドと、直前と同じコマンドは履歴に追加しません。保存済みの履歴はコマンドパレットの **Wash: Clear Command History** から、確認後にまとめて削除できます。
 
 ## 他の拡張機能からコマンドを追加する
 
