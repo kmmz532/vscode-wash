@@ -5,6 +5,7 @@ export interface History {
   readonly limit: number;
   load(): Promise<string[]>;
   append(line: string): Promise<void>;
+  clear(): Promise<void>;
 }
 
 const PATH = "/user/.wash_history";
@@ -34,6 +35,16 @@ export class CommandHistory implements History {
       const home = await this.home();
       const lines = this.trim([...await this.read(home), line]);
       await home.writeFile(PATH, new TextEncoder().encode(lines.map((item) => item + "\n").join("")));
+    });
+    this.pending = result.catch(() => {});
+    return result;
+  }
+
+  clear(): Promise<void> {
+    if (!this.persistent()) return Promise.resolve();
+    const result = this.pending.then(async () => {
+      const home = await this.home();
+      await home.writeFile(PATH, new Uint8Array());
     });
     this.pending = result.catch(() => {});
     return result;
