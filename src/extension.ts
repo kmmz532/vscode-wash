@@ -97,6 +97,16 @@ export function activate(context: vscode.ExtensionContext): WashApi {
     vscode.commands.registerCommand("wash.openTerminal", () => {
       vscode.window.createTerminal(createProfile().options).show();
     }),
+    vscode.commands.registerCommand("wash.clearHistory", async () => {
+      const choice = await vscode.window.showWarningMessage(
+        "保存済みのWashコマンド履歴をすべて削除しますか？",
+        { modal: true },
+        "履歴を削除",
+      );
+      if (choice !== "履歴を削除") return;
+      await history.clear();
+      void vscode.window.showInformationMessage("Washのコマンド履歴を削除しました。");
+    }),
   );
 
   const api: WashApi = {
