@@ -207,6 +207,7 @@ async function testTerminalInvalidation(): Promise<void> {
     limit: 1000,
     async load() { throw new Error("History unavailable"); },
     async append() { throw new Error("History is read-only"); },
+    async clear() { throw new Error("History is read-only"); },
   });
   let output = "";
   let terminalClosed = false;
