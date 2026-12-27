@@ -183,6 +183,8 @@ async function testHistory(): Promise<void> {
   readFails = false;
   await history.append("new");
   if ((await history.load()).join(",") !== "previous,new") throw new Error("History append did not recover.");
+  await history.clear();
+  if (contents !== "" || (await history.load()).length !== 0) throw new Error("History clear did not remove saved commands.");
 }
 
 async function testTerminalInvalidation(): Promise<void> {
