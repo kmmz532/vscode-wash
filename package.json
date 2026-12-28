@@ -37,6 +37,10 @@
       {
         "command": "wash.openTerminal",
         "title": "Wash: Open Terminal"
+      },
+      {
+        "command": "wash.clearHistory",
+        "title": "Wash: Clear Command History"
       }
     ],
     "terminal": {
