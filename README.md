@@ -96,7 +96,7 @@ npm ci
 npm run web
 ```
 
-Use `npm run typecheck` and `npm run test:web` for local checks. In desktop VS Code, **Run Web Extension** launches a Web extension development host. To build an unpublished VSIX, run `npm exec --package @vscode/vsce -- vsce package --no-dependencies`. The VSIX includes the browser bundle and notices.
+Run `npx playwright install chromium` once, then use `npm run check` to run type checking and both browser test suites (`test:web` and `test:restart`). The individual commands remain available when iterating on one area. In desktop VS Code, **Run Web Extension** launches a Web extension development host. To build an unpublished VSIX, run `npm exec --package @vscode/vsce -- vsce package --no-dependencies`. The VSIX includes the browser bundle and notices.
 
 See the [requirements](docs/requirements.md), [design](docs/design.md), and [release tasks](TASK.md).
 
